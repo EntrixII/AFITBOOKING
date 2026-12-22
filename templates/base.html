@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AFIT Kaduna · Property Portal{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=Roboto+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <!-- AFIT top bar: institutional strip -->
+    <div class="afit-topbar">
+        <div class="container topbar-inner">
+            <span><i class="fas fa-shield-halved"></i> Nigerian Air Force Base, Kawo · Kaduna</span>
+            <span class="topbar-motto">Quest for Excellence</span>
+        </div>
+    </div>
+
+    <!-- Main header -->
+    <header class="afit-header">
+        <div class="container header-inner">
+            <a class="afit-brand" href="{{ url_for('index') }}">
+                <div class="afit-crest">
+                    <img src="{{ url_for('static', filename='images/afit-logo.png') }}" alt="Air Force Institute of Technology logo">
+                </div>
+                <div class="afit-brand-text">
+                    <div class="afit-name">AFIT<span>KADUNA</span></div>
+                    <div class="afit-sub">Air Force Institute of Technology · Property Portal</div>
+                </div>
+            </a>
+
+            <nav class="afit-nav">
+                {% if session.get('admin_authenticated') %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if request.endpoint == 'admin_dashboard' }}">Admin</a>
+                {% endif %}
+                <a href="{{ url_for('index') }}"
+                   class="{{ 'active' if request.endpoint == 'index' and not request.args.get('type') }}">Home</a>
+                <a href="{{ url_for('buy') }}"
+                   class="{{ 'active' if request.endpoint == 'buy' }}">Buy</a>
+                <a href="{{ url_for('index', type='rent') }}"
+                   class="{{ 'active' if request.args.get('type') == 'rent' }}">Rent</a>
+
+                {% if g.vendor %}
+                    <a href="{{ url_for('vendor_dashboard') }}"
+                       class="{{ 'active' if request.endpoint == 'vendor_dashboard' }}">
+                        <i class="fas fa-gauge-high"></i> Dashboard
+                    </a>
+                    <a href="{{ url_for('inbox') }}"
+                       class="{{ 'active' if request.endpoint in ('inbox', 'chat_thread') }}">
+                        <i class="fas fa-comments"></i> Messages
+                        {% if unread_count %}<span class="cart-badge">{{ unread_count }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('vendor_orders') }}"
+                       class="{{ 'active' if request.endpoint == 'vendor_orders' }}">
+                        <i class="fas fa-inbox"></i> Orders
+                    </a>
+                    <a href="{{ url_for('vendor_earnings') }}"
+                       class="{{ 'active' if request.endpoint == 'vendor_earnings' }}">
+                        <i class="fas fa-wallet"></i> Earnings
+                    </a>
+                    <a href="{{ url_for('transactions') }}"
+                       class="{{ 'active' if request.endpoint == 'transactions' }}">
+                        <i class="fas fa-receipt"></i> Transactions
+                    </a>
+                    <a href="{{ url_for('vendor_plans') }}"
+                       class="{{ 'active' if request.endpoint == 'vendor_plans' }}">
+                        <i class="fas fa-crown"></i> Plans
+                    </a>
+                    <a href="{{ url_for('add_property') }}"
+                       class="nav-cta {{ 'active' if request.endpoint == 'add_property' }}">
+                        <i class="fas fa-plus"></i> List Property
+                    </a>
+                    <form method="POST" action="{{ url_for('vendor_logout') }}" class="nav-form">
+                        <button type="submit" class="nav-btn">
+                            <i class="fas fa-right-from-bracket"></i> Logout
+                        </button>
+                    </form>
+                {% elif g.customer %}
+                    <a href="{{ url_for('cart') }}"
+                       class="{{ 'active' if request.endpoint in ('cart', 'checkout') }}">
+                        <i class="fas fa-cart-shopping"></i> Cart
+                        {% if g.cart_count %}<span class="cart-badge">{{ g.cart_count }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('inbox') }}"
+                       class="{{ 'active' if request.endpoint in ('inbox', 'chat_thread') }}">
+                        <i class="fas fa-comments"></i> Messages
+                        {% if unread_count %}<span class="cart-badge">{{ unread_count }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('transactions') }}"
+                       class="{{ 'active' if request.endpoint == 'transactions' }}">
+                        <i class="fas fa-receipt"></i> Transactions
+                    </a>
+                    <a href="{{ url_for('customer_account') }}"
+                       class="{{ 'active' if request.endpoint in ('customer_account', 'order_detail') }}">
+                        <i class="fas fa-user"></i> Account
+                    </a>
+                    <form method="POST" action="{{ url_for('customer_logout') }}" class="nav-form">
+                        <button type="submit" class="nav-btn">
+                            <i class="fas fa-right-from-bracket"></i> Sign out
+                        </button>
+                    </form>
+                {% else %}
+                    <a href="{{ url_for('become_vendor') }}"
+                       class="{{ 'active' if request.endpoint == 'become_vendor' }}">Become a Vendor</a>
+                    <a href="{{ url_for('customer_login') }}"
+                       class="{{ 'active' if request.endpoint == 'customer_login' }}">Sign in</a>
+                    <a href="{{ url_for('customer_register') }}" class="nav-cta">
+                        <i class="fas fa-user-plus"></i> Register
+                    </a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    {% set acct = g.vendor or g.customer %}
+    {% if acct and not acct.email_verified and request.endpoint not in ('verify_code', 'resend_verification') %}
+    <div class="verify-banner">
+        <div class="container verify-inner">
+            <span><i class="fas fa-envelope-circle-check"></i>
+                Verify <strong>{{ acct.email }}</strong>:
+                enter the 6-digit code or click the link we emailed you.</span>
+            <span class="verify-actions">
+                <a href="{{ url_for('verify_code') }}" class="verify-link">Enter code</a>
+                <form method="POST" action="{{ url_for('resend_verification') }}" style="margin:0;display:inline;">
+                    <button type="submit" class="link-btn light">Resend</button>
+                </form>
+            </span>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container">
+                {% for category, msg in messages %}
+                    <div class="flash flash-{{ category }}">{{ msg }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="afit-footer">
+        <div class="container footer-inner">
+            <div>
+                <strong>AFIT Kaduna Property Portal</strong><br>
+                Nigerian Air Force Base, Kawo, Kaduna State, Nigeria
+            </div>
+            <div class="footer-links">
+                <a href="{{ url_for('index') }}">Home</a>
+                <a href="{{ url_for('buy') }}">Buy</a>
+                <a href="{{ url_for('add_property') }}">List Property</a>
+
+                <a href="https://afit.edu.ng" target="_blank" rel="noopener">AFIT Official</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
