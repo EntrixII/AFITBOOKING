@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Vendor Verification · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="form-page">
+    <h1>Vendor <em>verification</em>.</h1>
+    <p class="form-sub">
+        Buyers see these badges on your listings.
+        {% if require_nin %}Both steps are required before you can list a property.
+        {% else %}Email is required to list; ID verification is optional but builds trust.{% endif %}
+    </p>
+
+    <div class="step-list">
+
+        <!-- Step 1: email -->
+        <section class="step {{ 'done' if vendor.email_verified }}">
+            <div class="step-icon"><i class="fas {{ 'fa-circle-check' if vendor.email_verified else 'fa-envelope' }}"></i></div>
+            <div class="step-body">
+                <h3>1 · Email address
+                    {% if vendor.email_verified %}<span class="pill ok">Verified</span>{% else %}<span class="pill warn">Required</span>{% endif %}
+                </h3>
+                <p>{{ vendor.email }}</p>
+                {% if not vendor.email_verified %}
+                <p class="opt">Use the 6-digit code from your email, or click the link inside it.</p>
+                <a href="{{ url_for('verify_code') }}" class="submit-btn" style="margin-top:12px;text-decoration:none;">
+                    <i class="fas fa-keyboard"></i> Enter code
+                </a>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Step 2: NIN -->
+        <section class="step {{ 'done' if vendor.nin_status == 'verified' }}">
+            <div class="step-icon"><i class="fas {{ 'fa-circle-check' if vendor.nin_status == 'verified' else 'fa-id-card' }}"></i></div>
+            <div class="step-body">
+                <h3>2 · National ID (NIN)
+                    {% if vendor.nin_status == 'verified' %}<span class="pill ok">Verified</span>
+                    {% elif vendor.nin_status == 'failed' %}<span class="pill st-cancelled">Not matched</span>
+                    {% else %}<span class="pill warn">{{ 'Required' if require_nin else 'Optional' }}</span>{% endif %}
+                </h3>
+
+                {% if vendor.nin_status == 'verified' %}
+                    <p>NIN ending <strong>••••{{ vendor.nin_last4 }}</strong> matched your name. We keep only the last 4 digits.</p>
+                {% elif not vendor.email_verified %}
+                    <p class="opt">Verify your email first.</p>
+                {% elif not nin_enabled %}
+                    <p class="opt">ID verification isn't switched on yet. Check back soon.</p>
+                {% elif vendor.nin_attempts >= nin_max %}
+                    <p class="opt">You've used all {{ nin_max }} attempts. Please contact support.</p>
+                {% else %}
+                    <form method="POST" action="{{ url_for('vendor_verify_nin') }}" class="nin-form">
+                        <div class="form-group">
+                            <label for="nin">NIN (11 digits)</label>
+                            <input id="nin" type="text" name="nin" required inputmode="numeric"
+                                   pattern="[0-9 \-]{11,15}" maxlength="15" autocomplete="off" placeholder="12345678901">
+                        </div>
+                        <div class="form-group">
+                            <label for="name_on_nin">Name exactly as on your NIN</label>
+                            <input id="name_on_nin" type="text" name="name_on_nin" required
+                                   value="{{ vendor.full_name }}" autocomplete="off">
+                        </div>
+                        <label class="consent">
+                            <input type="checkbox" name="consent" value="yes" required>
+                            <span>I agree that AFIT Portal may check my NIN with the National Identity Management
+                                Commission through a verification partner, only to confirm my identity.
+                                My NIN is not stored; only its last 4 digits are kept.</span>
+                        </label>
+                        <button type="submit" class="submit-btn" style="margin-top:6px;">
+                            <i class="fas fa-shield-halved"></i> Verify my NIN
+                        </button>
+                        <p class="opt" style="margin-top:8px;">{{ nin_max - vendor.nin_attempts }} attempt(s) left.</p>
+                    </form>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <p class="form-foot"><a href="{{ url_for('vendor_dashboard') }}">← Back to dashboard</a></p>
+</div>
+
+{% endblock %}

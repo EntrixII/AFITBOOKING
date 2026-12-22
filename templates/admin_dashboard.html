@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard · AFIT Property Portal{% endblock %}
+{% block content %}
+<div class="admin-heading">
+    <div>
+        <span class="admin-kicker">PORTAL MANAGEMENT</span>
+        <h1>Admin <em>Dashboard</em></h1>
+        <p>Monitor vendors, listings, customers, and orders from one place.</p>
+    </div>
+    <form method="POST" action="{{ url_for('admin_logout') }}">
+        <button class="admin-logout" type="submit"><i class="fas fa-right-from-bracket"></i> Sign out</button>
+    </form>
+</div>
+
+<section class="admin-stat-grid">
+    <article class="admin-stat"><span>Total vendors</span><strong>{{ stats.vendors }}</strong><small>{{ stats.active_vendors }} active</small></article>
+    <article class="admin-stat"><span>Customers</span><strong>{{ stats.customers }}</strong><small>Registered accounts</small></article>
+    <article class="admin-stat"><span>Property listings</span><strong>{{ stats.properties }}</strong><small>Across all vendors</small></article>
+    <article class="admin-stat"><span>Orders</span><strong>{{ stats.orders }}</strong><small>All-time orders</small></article>
+    <article class="admin-stat"><span>Paid online</span><strong>₦{{ "{:,}".format(stats.revenue|int) }}</strong><small>Paid straight to vendors</small></article>
+</section>
+
+<section class="admin-panel" id="approvals">
+    <div class="admin-panel-head"><div><h2>Waiting for your approval</h2><p>New vendors and new or edited listings stay hidden from the public until you approve them. Open one to see every detail.</p></div><span>{{ stats.pending_vendors }} vendor{{ '' if stats.pending_vendors == 1 else 's' }} · {{ stats.pending_properties }} listing{{ '' if stats.pending_properties == 1 else 's' }}</span></div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Pending vendor</th><th>Type</th><th>Email</th><th>Signed up</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for v in pending_vendor_rows %}
+                <tr>
+                    <td><strong>{{ v.full_name }}</strong><small>{{ v.phone }}</small></td>
+                    <td>{{ v.vendor_type|title }}</td>
+                    <td><span class="admin-pill {{ 'good' if v.email_verified else 'pending' }}">{{ 'Verified' if v.email_verified else 'Not verified' }}</span><small>{{ v.email }}</small></td>
+                    <td>{{ v.created_at.strftime('%d %b %Y %H:%M') if v.created_at else '' }}</td>
+                    <td><a class="admin-action activate admin-link" href="{{ url_for('admin_vendor_detail', vendor_id=v.id) }}">Review details</a></td>
+                </tr>
+            {% else %}<tr><td colspan="5" class="admin-empty">No vendors waiting.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+        <table class="admin-table">
+            <thead><tr><th>Pending listing</th><th>Vendor</th><th>Price</th><th>Type</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for p in pending_listing_rows %}
+                <tr>
+                    <td><div class="admin-property"><img src="{{ p.image_url }}" alt=""><div><strong>{{ p.title }}</strong><small>{{ p.location }}</small></div></div></td>
+                    <td>{{ p.vendor_name or 'Legacy listing' }}<small>{{ p.vendor_email or '' }}</small></td>
+                    <td>₦{{ "{:,}".format(p.price) }}</td>
+                    <td>{{ 'For sale' if p.listing_type == 'sale' else 'For rent' }}</td>
+                    <td><a class="admin-action activate admin-link" href="{{ url_for('admin_property_detail', property_id=p.id) }}">Review details</a></td>
+                </tr>
+            {% else %}<tr><td colspan="5" class="admin-empty">No listings waiting.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+
+
+<section class="admin-panel" id="vendors">
+    <div class="admin-panel-head"><div><h2>Vendors</h2><p>Review vendor accounts and control access.</p></div><span>{{ vendors|length }} shown</span></div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Vendor</th><th>Type</th><th>Verification</th><th>Listings</th><th>Approval</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for v in vendors %}
+                <tr>
+                    <td><strong>{{ v.full_name }}</strong><small>{{ v.email }} · {{ v.phone }}</small></td>
+                    <td>{{ v.vendor_type|title }}</td>
+                    <td><span class="admin-pill {{ 'good' if v.email_verified else 'pending' }}">{{ 'Email verified' if v.email_verified else 'Email pending' }}</span><small>NIN: {{ v.nin_status|title }}</small></td>
+                    <td>{{ v.listing_count }}</td>
+                    <td><span class="admin-pill {{ 'good' if v.approval_status == 'approved' else ('blocked' if v.approval_status == 'rejected' else 'pending') }}">{{ v.approval_status|title }}</span></td>
+                    <td><span class="admin-pill {{ 'good' if v.is_active else 'blocked' }}">{{ 'Active' if v.is_active else 'Disabled' }}</span></td>
+                    <td><a class="admin-action admin-link" href="{{ url_for('admin_vendor_detail', vendor_id=v.id) }}">Details</a> <form method="POST" action="{{ url_for('admin_toggle_vendor', vendor_id=v.id) }}" onsubmit="return confirm('Change this vendor account status?')"><button class="admin-action {{ 'danger' if v.is_active else 'activate' }}" type="submit">{{ 'Deactivate' if v.is_active else 'Activate' }}</button></form></td>
+                </tr>
+            {% else %}<tr><td colspan="7" class="admin-empty">No vendors registered yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="admin-panel" id="listings">
+    <div class="admin-panel-head"><div><h2>Property listings</h2><p>Latest properties published on the portal.</p></div><span>{{ listings|length }} shown</span></div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Property</th><th>Vendor</th><th>Price</th><th>Type</th><th>Approval</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for p in listings %}
+                <tr>
+                    <td><div class="admin-property"><img src="{{ p.image_url }}" alt=""><div><strong>{{ p.title }}</strong><small>{{ p.location }}</small></div></div></td>
+                    <td>{{ p.vendor_name or 'Legacy listing' }}<small>{{ p.vendor_email or '' }}</small></td>
+                    <td>₦{{ "{:,}".format(p.price) }}</td>
+                    <td>{{ 'For sale' if p.listing_type == 'sale' else 'For rent' }}</td>
+                    <td><span class="admin-pill {{ 'good' if p.approval_status == 'approved' else ('blocked' if p.approval_status == 'rejected' else 'pending') }}">{{ p.approval_status|title }}</span></td>
+                    <td><a class="admin-action admin-link" href="{{ url_for('admin_property_detail', property_id=p.id) }}">Details</a> <form method="POST" style="display:inline" action="{{ url_for('admin_delete_property', property_id=p.id) }}" onsubmit="return confirm('Permanently delete this listing and its uploaded media?')"><button class="admin-action danger" type="submit">Remove</button></form></td>
+                </tr>
+            {% else %}<tr><td colspan="6" class="admin-empty">No property listings yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="admin-panel" id="orders">
+    <div class="admin-panel-head"><div><h2>Recent orders</h2><p>Latest customer orders and payment status.</p></div><span>{{ orders|length }} shown</span></div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Reference</th><th>Customer</th><th>Total</th><th>Order status</th><th>Payment</th><th>Date</th></tr></thead>
+            <tbody>
+            {% for o in orders %}
+                <tr><td><strong>{{ o.reference }}</strong></td><td>{{ o.customer_name or 'Guest' }}<small>{{ o.contact_phone }}</small></td><td>₦{{ "{:,}".format(o.total|int) }}</td><td>{{ o.status|title }}</td><td><span class="admin-pill {{ 'good' if o.payment_status == 'paid' else 'pending' }}">{{ o.payment_status|title }}</span></td><td>{{ o.created_at }}</td></tr>
+            {% else %}<tr><td colspan="6" class="admin-empty">No orders yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_card.html" import card with context %}
+{% block title %}Buy Property · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<section class="page-head">
+    <div class="hero-kicker"><i class="fas fa-key"></i> For Sale · Kaduna &amp; Kawo</div>
+    <h1>Buy a <em>property</em>.</h1>
+    <p class="form-sub">Homes, plots and apartments listed by verified AFIT vendors.</p>
+</section>
+
+<form class="filter-bar" method="GET" action="{{ url_for('buy') }}">
+    <div class="filter-field filter-wide">
+        <label for="f-q">Search</label>
+        <input id="f-q" type="text" name="q" value="{{ q }}" placeholder="Location, title or keyword">
+    </div>
+    <div class="filter-field">
+        <label for="f-min">Min price (₦)</label>
+        <input id="f-min" type="number" name="min_price" min="0" value="{{ min_price if min_price is not none else '' }}">
+    </div>
+    <div class="filter-field">
+        <label for="f-max">Max price (₦)</label>
+        <input id="f-max" type="number" name="max_price" min="0" value="{{ max_price if max_price is not none else '' }}">
+    </div>
+    <div class="filter-field">
+        <label for="f-beds">Bedrooms</label>
+        <select id="f-beds" name="beds">
+            <option value="">Any</option>
+            {% for n in [1, 2, 3, 4, 5] %}
+            <option value="{{ n }}" {{ 'selected' if beds == n }}>{{ n }}+</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-field">
+        <label for="f-sort">Sort by</label>
+        <select id="f-sort" name="sort">
+            <option value="new" {{ 'selected' if sort == 'new' }}>Newest</option>
+            <option value="price_asc" {{ 'selected' if sort == 'price_asc' }}>Price: low to high</option>
+            <option value="price_desc" {{ 'selected' if sort == 'price_desc' }}>Price: high to low</option>
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="submit-btn" style="margin-top:0;"><i class="fas fa-search"></i> Apply</button>
+        {% if keep %}<a href="{{ url_for('buy') }}" class="filter-clear">Clear</a>{% endif %}
+    </div>
+</form>
+
+<div class="section-head">
+    <h2>Properties for sale</h2>
+    <span class="result-count">{{ total }} listing(s)</span>
+</div>
+
+<div class="property-grid">
+    {% for p in properties %}
+        {{ card(p, p.id in in_cart) }}
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-building-circle-exclamation"></i>
+        <p>No properties for sale match those filters.
+           {% if keep %}<a href="{{ url_for('buy') }}">Clear filters</a>.{% endif %}</p>
+    </div>
+    {% endfor %}
+</div>
+
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+    {% if page > 1 %}
+        <a href="{{ url_for('buy', page=page-1, **keep) }}"><i class="fas fa-chevron-left"></i> Prev</a>
+    {% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}
+        <a href="{{ url_for('buy', page=page+1, **keep) }}">Next <i class="fas fa-chevron-right"></i></a>
+    {% endif %}
+</nav>
+{% endif %}
+
+{% endblock %}

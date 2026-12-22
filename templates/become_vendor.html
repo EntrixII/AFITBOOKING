@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Become a Vendor · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<!-- Vendor hero -->
+<section class="vendor-hero">
+    <div class="vendor-hero-left">
+        <div class="hero-kicker">
+            <i class="fas fa-briefcase"></i> For Landlords · Agents · Hostel Owners
+        </div>
+        <h1>Become an <em>AFIT Vendor</em>.</h1>
+        <p class="hero-sub">
+            List hostels, self-contains, flats and apartments to the AFIT Kaduna
+            community. Reach students, staff and families in one verified portal.
+        </p>
+
+        <div class="vendor-benefits">
+            <div class="benefit">
+                <i class="fas fa-shield-halved"></i>
+                <div>
+                    <h4>Verified Audience</h4>
+                    <p>Only AFIT students, staff and vetted families browse.</p>
+                </div>
+            </div>
+            <div class="benefit">
+                <i class="fas fa-bolt"></i>
+                <div>
+                    <h4>Quick Listing</h4>
+                    <p>Post a property in under 2 minutes. It goes live once the admin approves it.</p>
+                </div>
+            </div>
+            <div class="benefit">
+                <i class="fas fa-naira-sign"></i>
+                <div>
+                    <h4>Free to Register · You Keep 100%</h4>
+                    <p>Registering costs nothing, and the portal takes no cut of your sales. You keep the full amount of every payment.</p>
+                </div>
+            </div>
+            <div class="benefit">
+                <i class="fas fa-calendar-check"></i>
+                <div>
+                    <h4>Monthly Display Fee</h4>
+                    <p><strong>Important:</strong> once your vendor account has been approved, you must pay a monthly allocation to the school{% if monthly_fee %} (₦{{ monthly_fee }} per month){% endif %} to have your properties displayed on the portal. The admin will tell you how to pay.</p>
+                </div>
+            </div>
+        </div>
+
+        {% if vendor_count %}
+        <p class="vendor-tally">
+            <i class="fas fa-users"></i>
+            <strong>{{ vendor_count }}</strong> vendors already registered on AFIT Portal.
+        </p>
+        {% endif %}
+    </div>
+
+    <div class="vendor-hero-right">
+        <div class="vendor-form-card">
+            <h2>Create your vendor account</h2>
+            <p class="form-sub">We'll log you in and take you straight to the listing form.</p>
+
+            <form method="POST" action="{{ url_for('become_vendor') }}">
+                <div class="form-group">
+                    <label>Full name *</label>
+                    <input type="text" name="full_name" required
+                           placeholder="e.g. Alhaji Musa Bello"
+                           value="{{ request.form.get('full_name', '') }}">
+                </div>
+                <div class="form-group">
+                    <label>Email address *</label>
+                    <input type="email" name="email" required
+                           placeholder="you@example.com"
+                           value="{{ request.form.get('email', '') }}">
+                </div>
+                <div class="form-group">
+                    <label>Phone number *</label>
+                    <input type="tel" name="phone" required
+                           placeholder="e.g. 0803 000 0000"
+                           value="{{ request.form.get('phone', '') }}">
+                </div>
+                <div class="form-group">
+                    <label>Password * <span class="opt">(min 8 characters)</span></label>
+                    <input type="password" name="password" required minlength="8"
+                           placeholder="Choose a password"
+                           autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label>I am a…</label>
+                    <select name="vendor_type">
+                        <option value="landlord">Landlord (own the property)</option>
+                        <option value="agent">Agent / Property Manager</option>
+                        <option value="student">Student subletting</option>
+                        <option value="staff">AFIT Staff member</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>What do you offer? <span class="opt">(optional)</span></label>
+                    <input type="text" name="property_scope"
+                           placeholder="e.g. Hostels & self-contains near Kawo"
+                           value="{{ request.form.get('property_scope', '') }}">
+                </div>
+
+                <button type="submit" class="vendor-submit">
+                    <i class="fas fa-check-circle"></i> Register &amp; List Property
+                </button>
+
+                <p class="form-foot">
+                    Already a vendor?
+                    <a href="{{ url_for('vendor_login') }}">Log in →</a>
+                </p>
+            </form>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

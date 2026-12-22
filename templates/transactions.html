@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Transactions · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="section-head" style="margin-top:20px;">
+    <h2>My <em>transactions</em></h2>
+    <span class="result-count">{{ rows|length }} receipt(s)</span>
+</div>
+
+{% if rows %}
+<div class="table-wrap">
+<table class="data-table">
+    <thead><tr><th>Receipt</th><th>Date</th><th>Description</th><th>How paid</th><th>Amount</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            <td><strong>{{ r.number }}</strong></td>
+            <td>{{ r.date.strftime('%d %b %Y') if r.date else '' }}</td>
+            <td>{{ r.description }}</td>
+            <td>{{ r.method }}</td>
+            <td>₦{{ "{:,}".format(r.amount) }}</td>
+            <td><a href="{{ url_for('download_receipt', key=r.key) }}"><i class="fas fa-download"></i> PDF</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-receipt"></i>
+    <p>No transactions yet.</p>
+</div>
+{% endif %}
+
+{% endblock %}

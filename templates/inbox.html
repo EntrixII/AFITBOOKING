@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Messages · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="section-head" style="margin-top:20px;">
+    <h2>My <em>messages</em></h2>
+    <span class="result-count">{{ convs|length }} conversation(s)</span>
+</div>
+
+{% if convs %}
+<div class="inbox">
+    {% for c in convs %}
+    <a class="inbox-row {{ 'unread' if c.unread }}" href="{{ url_for('chat_thread', conversation_id=c.id) }}">
+        <div class="inbox-avatar">{{ (c.other_name or '?')[0]|upper }}</div>
+        <div class="inbox-main">
+            <div class="inbox-top">
+                <strong>{{ c.other_name }}</strong>
+                <span class="opt">{{ c.last_message_at|local_time }}</span>
+            </div>
+            <div class="inbox-prop"><i class="fas fa-house"></i> {{ c.property_title }}</div>
+            <div class="inbox-last">{{ c.last_body or 'No messages yet. Say hello!' }}</div>
+        </div>
+        {% if c.unread %}<span class="cart-badge">{{ c.unread }}</span>{% endif %}
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-comments"></i>
+    {% if kind == 'vendor' %}
+        <p>No messages yet. When a buyer chats about one of your listings it will appear here.</p>
+    {% else %}
+        <p>No conversations yet. Open a property and press <strong>Chat with vendor</strong>.
+           <a href="{{ url_for('buy') }}">Browse properties</a>.</p>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

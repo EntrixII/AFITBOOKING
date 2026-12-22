@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Your Cart · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="section-head" style="margin-top:20px;">
+    <h2>Your <em>cart</em></h2>
+    <span class="result-count">{{ items|length }} item(s)</span>
+</div>
+
+{% if items %}
+<div class="cart-layout">
+    <div class="cart-list">
+        {% for p in items %}
+        <article class="cart-row">
+            <a class="cart-thumb" href="{{ url_for('property_detail', property_id=p.id) }}"
+               style="background-image:url('{{ p.image_url }}');" aria-label="{{ p.title }}"></a>
+            <div class="cart-info">
+                <span class="badge-inline {{ p.listing_type }}">{{ 'For Sale' if p.listing_type == 'sale' else 'For Rent' }}</span>
+                <h3><a class="card-link" href="{{ url_for('property_detail', property_id=p.id) }}">{{ p.title }}</a></h3>
+                <div class="meta" style="margin-bottom:0;"><i class="fas fa-location-dot"></i> {{ p.location }}</div>
+            </div>
+            <div class="cart-price">
+                ₦{{ "{:,}".format(p.price) }}{% if p.listing_type == 'rent' %}<small>/mo</small>{% endif %}
+                <form method="POST" action="{{ url_for('cart_remove', property_id=p.id) }}">
+                    <button type="submit" class="link-btn"><i class="fas fa-trash"></i> Remove</button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <aside class="buy-box summary-box">
+        <h4>Order summary</h4>
+        <div class="summary-line"><span>Items</span><span>{{ items|length }}</span></div>
+        <div class="summary-line total"><span>Total</span><span>₦{{ "{:,}".format(total) }}</span></div>
+        <p class="buy-note">Rent prices are monthly; totals add the listed price of each item.</p>
+
+        {% if g.customer.email_verified %}
+            <a href="{{ url_for('checkout') }}" class="submit-btn buy-btn">
+                <i class="fas fa-lock"></i> Proceed to checkout
+            </a>
+        {% else %}
+            <button class="submit-btn buy-btn" disabled style="opacity:.5;cursor:not-allowed;">
+                <i class="fas fa-lock"></i> Verify email to check out
+            </button>
+        {% endif %}
+        <a href="{{ url_for('buy') }}" class="filter-clear" style="display:block;text-align:center;margin-top:12px;">Keep browsing</a>
+    </aside>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-cart-shopping"></i>
+    <p>Your cart is empty. <a href="{{ url_for('buy') }}">Browse properties for sale</a>.</p>
+</div>
+{% endif %}
+
+{% endblock %}

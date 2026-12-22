@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "_card.html" import card with context %}
+{% block title %}{{ property.title }} · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<p class="crumbs">
+    <a href="{{ url_for('index') }}">Home</a> ›
+    <a href="{{ url_for('buy') if property.listing_type == 'sale' else url_for('index', type='rent') }}">
+        {{ 'Buy' if property.listing_type == 'sale' else 'Rent' }}</a> ›
+    {{ property.title }}
+</p>
+
+{% if preview_hidden %}
+<div class="review-banner {{ 'rejected' if property.approval_status == 'rejected' else 'pending' }}">
+    <strong>Not visible to the public.</strong>
+    {% if property.approval_status == 'pending' %}This listing is waiting for admin approval.
+    {% elif property.approval_status == 'rejected' %}This listing was rejected{% if property.review_note %}: {{ property.review_note }}{% endif %}.
+    {% else %}Its vendor account is not approved.{% endif %}
+    Only you and the admin can see this page.
+</div>
+{% endif %}
+
+<section class="detail">
+    <div class="detail-main">
+        <div class="detail-img" style="background-image:url('{{ property.image_url }}');">
+            <span class="badge {{ property.listing_type }}">
+                {{ 'For Sale' if property.listing_type == 'sale' else 'For Rent' }}
+            </span>
+        </div>
+        <h1>{{ property.title }}</h1>
+        <div class="meta"><i class="fas fa-location-dot"></i> {{ property.location }}</div>
+
+        <div class="detail-specs">
+            <div><i class="fas fa-bed"></i><strong>{{ property.bedrooms }}</strong><span>Bedrooms</span></div>
+            <div><i class="fas fa-bath"></i><strong>{{ property.bathrooms }}</strong><span>Bathrooms</span></div>
+            <div><i class="fas fa-vector-square"></i><strong>{{ "{:,}".format(property.sqft) }}</strong><span>sqft</span></div>
+        </div>
+
+        {% if media %}
+        <div class="media-section">
+            <div class="media-divider"><span><i class="fas fa-photo-film"></i> Photos &amp; Videos from the seller</span></div>
+            <div class="media-grid">
+                {% for m in media %}
+                    {% if m.media_type == 'video' %}
+                    <div class="media-item media-video">
+                        <video controls preload="metadata" playsinline src="{{ m.file_url }}"></video>
+                    </div>
+                    {% else %}
+                    <a class="media-item" href="{{ m.file_url }}" target="_blank" rel="noopener">
+                        <img src="{{ m.file_url }}" alt="{{ property.title }} photo" loading="lazy">
+                    </a>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <aside class="detail-side">
+        <div class="buy-box">
+            <div class="hero-price">
+                ₦{{ "{:,}".format(property.price) }}
+                {% if property.listing_type == 'rent' %}<small>/month</small>{% endif %}
+            </div>
+
+            {% if in_cart %}
+                <a href="{{ url_for('cart') }}" class="submit-btn buy-btn"><i class="fas fa-cart-shopping"></i> View cart</a>
+            {% else %}
+                <form method="POST" action="{{ url_for('cart_add', property_id=property.id) }}">
+                    <input type="hidden" name="next" value="{{ url_for('property_detail', property_id=property.id) }}">
+                    <button type="submit" class="submit-btn buy-btn"><i class="fas fa-cart-plus"></i> Add to cart</button>
+                </form>
+                <form method="POST" action="{{ url_for('cart_add', property_id=property.id) }}">
+                    <input type="hidden" name="go" value="cart">
+                    <button type="submit" class="ghost-btn buy-btn">
+                        {{ 'Buy now' if property.listing_type == 'sale' else 'Rent now' }}
+                    </button>
+                </form>
+            {% endif %}
+
+            {% if not g.customer %}
+            <p class="buy-note">You'll be asked to sign in or create a free account.</p>
+            {% endif %}
+        </div>
+
+        <div class="buy-box seller-box">
+            <h4><i class="fas fa-user-tie"></i> Listed by</h4>
+            <p><strong>{{ property.vendor_name or property.seller_name }}</strong>
+               {% if property.vendor_type %}<span class="opt">· {{ property.vendor_type|capitalize }}</span>{% endif %}</p>
+            <p class="vbadges">
+                {% if property.vendor_email_verified %}<span class="pill ok"><i class="fas fa-envelope-circle-check"></i> Email verified</span>{% endif %}
+                {% if property.vendor_nin_status == 'verified' %}<span class="pill ok"><i class="fas fa-shield-halved"></i> ID verified</span>{% endif %}
+                {% if not property.vendor_email_verified and not property.vendor_nin_status == 'verified' %}<span class="pill warn">Not verified</span>{% endif %}
+            </p>
+            {% if property.vendor_id and not g.vendor %}
+                <form method="POST" action="{{ url_for('chat_start', property_id=property.id) }}">
+                    <button type="submit" class="submit-btn buy-btn" style="margin-top:6px !important;">
+                        <i class="fas fa-comments"></i> Chat with vendor
+                    </button>
+                </form>
+                {% set wa_number = property.vendor_whatsapp or property.vendor_phone %}
+                {% if g.customer and g.customer.email_verified %}
+                    <div class="contact-row">
+                        {% if tel_link(property.vendor_phone) %}
+                        <a class="ghost-btn" href="{{ tel_link(property.vendor_phone) }}"><i class="fas fa-phone"></i> Call</a>
+                        {% endif %}
+                        {% if wa_link(wa_number) %}
+                        <a class="ghost-btn wa" target="_blank" rel="noopener"
+                           href="{{ wa_link(wa_number, 'Hi, I am interested in ' ~ property.title ~ ' on AFIT Portal.') }}">
+                            <i class="fab fa-whatsapp"></i> WhatsApp</a>
+                        {% endif %}
+                    </div>
+                    <p class="buy-note">{{ property.vendor_phone }}</p>
+                {% else %}
+                    <p class="buy-note">Sign in with a verified email to see the vendor's phone and WhatsApp.</p>
+                {% endif %}
+            {% elif not property.vendor_id %}
+                <p class="buy-note">Contact details for this listing aren't available.</p>
+            {% endif %}
+        </div>
+    </aside>
+</section>
+
+{% if related %}
+<div class="section-head" style="margin-top:40px;">
+    <h2>More {{ 'for sale' if property.listing_type == 'sale' else 'to rent' }}</h2>
+</div>
+<div class="property-grid">
+    {% for p in related %}{{ card(p) }}{% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}

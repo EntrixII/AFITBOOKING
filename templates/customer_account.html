@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}My Account · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="section-head" style="margin-top:20px;">
+    <h2>My <em>account</em></h2>
+    <a href="{{ url_for('buy') }}" class="stat-cta" style="padding:10px 18px;border-radius:6px;text-decoration:none;">
+        <i class="fas fa-magnifying-glass"></i> Browse properties
+    </a>
+</div>
+
+<div class="buy-box" style="margin-bottom:28px;">
+    <p><strong>{{ g.customer.full_name }}</strong></p>
+    <p class="meta" style="margin:4px 0 0;"><i class="fas fa-envelope"></i> {{ g.customer.email }}
+        {% if g.customer.email_verified %}
+            <span class="pill ok"><i class="fas fa-circle-check"></i> Verified</span>
+        {% else %}
+            <span class="pill warn">Not verified</span>
+        {% endif %}
+    </p>
+    <p class="meta" style="margin:4px 0 0;"><i class="fas fa-phone"></i> {{ g.customer.phone }}</p>
+</div>
+
+<div class="section-head"><h2>My orders</h2><span class="result-count">{{ orders|length }} order(s)</span></div>
+
+{% if orders %}
+<div class="table-wrap">
+<table class="data-table">
+    <thead><tr><th>Reference</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for o in orders %}
+        <tr>
+            <td><strong>{{ o.reference }}</strong></td>
+            <td>{{ o.created_at.strftime('%d %b %Y') if o.created_at else '' }}</td>
+            <td>{{ o.item_count }}</td>
+            <td>₦{{ "{:,}".format(o.total) }}</td>
+            <td>{% if o.payment_method == 'paystack' %}
+                    {% if o.payment_status == 'paid' %}<span class="pill ok" style="margin:0;">Paid</span>
+                    {% else %}<span class="pill warn" style="margin:0;">Awaiting payment</span>{% endif %}
+                {% else %}<span class="opt">On inspection</span>{% endif %}</td>
+            <td><span class="pill st-{{ o.status }}">{{ o.status|capitalize }}</span></td>
+            <td><a href="{{ url_for('order_detail', reference=o.reference) }}">View →</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-receipt"></i>
+    <p>No orders yet. <a href="{{ url_for('buy') }}">Find a property</a>.</p>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Create Account · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="form-page" style="max-width:520px;">
+    <span class="hero-kicker" style="display:inline-flex;">
+        <i class="fas fa-user-plus"></i> Customer Account
+    </span>
+    <h1>Create your <em>account</em>.</h1>
+    <p class="form-sub">
+        Save properties to a cart and check out. We'll email you a link to verify your address.
+    </p>
+
+    <form method="POST" action="{{ url_for('customer_register') }}" class="property-form">
+        <div class="form-grid" style="grid-template-columns:1fr;gap:16px;">
+            <div class="form-group">
+                <label for="full_name">Full name *</label>
+                <input id="full_name" type="text" name="full_name" required autofocus
+                       value="{{ request.form.get('full_name', '') }}">
+            </div>
+            <div class="form-group">
+                <label for="email">Email address *</label>
+                <input id="email" type="email" name="email" required
+                       placeholder="you@example.com"
+                       value="{{ request.form.get('email', '') }}">
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone number *</label>
+                <input id="phone" type="tel" name="phone" required
+                       placeholder="e.g. 0803 000 0000"
+                       value="{{ request.form.get('phone', '') }}">
+            </div>
+            <div class="form-group">
+                <label for="password">Password * <span class="opt">(min 8 characters)</span></label>
+                <input id="password" type="password" name="password" required minlength="8"
+                       autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label for="confirm_password">Confirm password *</label>
+                <input id="confirm_password" type="password" name="confirm_password" required minlength="8"
+                       autocomplete="new-password">
+            </div>
+        </div>
+
+        <button type="submit" class="submit-btn" style="width:100%;justify-content:center;">
+            <i class="fas fa-check-circle"></i> Create account
+        </button>
+
+        <p class="form-foot" style="margin-top:20px;">
+            Already registered? <a href="{{ url_for('customer_login', next=request.args.get('next', '')) }}">Sign in →</a>
+        </p>
+        <p class="form-foot" style="margin-top:6px;">
+            Listing property? <a href="{{ url_for('become_vendor') }}">Become a vendor</a>
+        </p>
+    </form>
+</div>
+
+{% endblock %}

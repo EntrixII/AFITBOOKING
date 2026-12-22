@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Chat · {{ conv.property_title }} · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<p class="crumbs"><a href="{{ url_for('inbox') }}">← All messages</a></p>
+
+<div class="chat-box">
+    <header class="chat-head">
+        {% if conv.property_image %}
+        <a class="chat-thumb" href="{{ url_for('property_detail', property_id=conv.property_id) }}"
+           style="background-image:url('{{ conv.property_image }}');" aria-label="View property"></a>
+        {% endif %}
+        <div class="chat-head-info">
+            <strong>{{ other_name }}</strong>
+            <span>
+                {% if conv.property_id %}
+                    <a class="card-link" href="{{ url_for('property_detail', property_id=conv.property_id) }}">{{ conv.property_title }}</a>
+                    {% if conv.property_price %} · ₦{{ "{:,}".format(conv.property_price) }}{% if conv.property_type == 'rent' %}/mo{% endif %}{% endif %}
+                {% else %}{{ conv.property_title }} <em>(listing removed)</em>{% endif %}
+            </span>
+        </div>
+    </header>
+
+    <div id="chat"
+         data-poll="{{ url_for('chat_poll', conversation_id=conv.id) }}"
+         data-send="{{ url_for('chat_send', conversation_id=conv.id) }}"
+         data-last="{{ last_id }}">
+        <div id="chat-log" class="chat-log" aria-live="polite">
+            {% for m in messages %}
+            <div class="bubble {{ 'mine' if m.sender_kind == kind else 'theirs' }}" data-id="{{ m.id }}">
+                <div class="bubble-body">{{ m.body }}</div>
+                <div class="bubble-time">{{ m.created_at|local_time }}</div>
+            </div>
+            {% endfor %}
+            {% if not messages %}
+            <p class="chat-empty">No messages yet. Say hello 👋</p>
+            {% endif %}
+        </div>
+
+        {% if kind == 'customer' and not messages %}
+        <div class="chips" id="chips">
+            <button type="button" class="chip">Is this still available?</button>
+            <button type="button" class="chip">What's your final price?</button>
+            <button type="button" class="chip">Can I come for an inspection?</button>
+        </div>
+        {% endif %}
+
+        <form id="chat-form" class="chat-form" method="POST" action="{{ url_for('chat_send', conversation_id=conv.id) }}">
+            <textarea id="chat-input" name="body" rows="1" maxlength="{{ max_len }}" required
+                      placeholder="Type a message…"></textarea>
+            <button type="submit" class="submit-btn" style="margin:0;padding:12px 18px;"><i class="fas fa-paper-plane"></i></button>
+        </form>
+        <p class="chat-hint">Keep payments inside the portal or on inspection. Never send your card details or PIN in chat.</p>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

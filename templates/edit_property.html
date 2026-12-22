@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Edit Listing · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="form-page">
+    <h1>Edit <em>listing</em>.</h1>
+    <p class="form-sub">Update your property details below.</p>
+
+    <form method="POST"
+          action="{{ url_for('edit_property', property_id=property.id) }}"
+          class="property-form" enctype="multipart/form-data">
+
+        <div class="form-grid">
+            <div class="form-group full-width">
+                <label>Property Title *</label>
+                <input type="text" name="title" required value="{{ property.title }}">
+            </div>
+            <div class="form-group full-width">
+                <label>Location *</label>
+                <input type="text" name="location" required value="{{ property.location }}">
+            </div>
+            <div class="form-group">
+                <label>Listing as</label>
+                <input type="text" value="{{ vendor.full_name }}" disabled
+                       style="background:#f4f6f9;color:#5b6577;cursor:not-allowed;">
+            </div>
+            <div class="form-group">
+                <label>Listing Type *</label>
+                <select name="listing_type" required>
+                    <option value="sale" {{ 'selected' if property.listing_type == 'sale' }}>For Sale</option>
+                    <option value="rent" {{ 'selected' if property.listing_type == 'rent' }}>For Rent</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Price (₦) *</label>
+                <input type="number" name="price" min="0" required value="{{ property.price }}">
+            </div>
+            <div class="form-group">
+                <label>Bedrooms</label>
+                <input type="number" name="bedrooms" min="1" value="{{ property.bedrooms }}">
+            </div>
+            <div class="form-group">
+                <label>Bathrooms</label>
+                <input type="number" name="bathrooms" min="1" value="{{ property.bathrooms }}">
+            </div>
+            <div class="form-group">
+                <label>Area (sqft)</label>
+                <input type="number" name="sqft" min="0" value="{{ property.sqft }}">
+            </div>
+            <div class="form-group full-width">
+                <label>Cover photo <span class="opt">(shown on the public listing)</span></label>
+                {% if property.image_url %}
+                <div class="cover-preview" style="background-image:url('{{ property.image_url }}');"></div>
+                {% endif %}
+                <input type="file" name="cover_file" id="coverFile" accept="image/*">
+                <div id="coverPreview" class="single-image-preview" aria-live="polite"></div>
+                <input type="url" name="image_url" style="margin-top:8px;"
+                       placeholder="…or paste an image link"
+                       value="{{ property.image_url if property.image_url and not property.image_url.startswith('/static/uploads/') else '' }}">
+                <small class="opt">Choose a file to replace the cover, or paste a link. Leave both untouched to keep the current cover.</small>
+            </div>
+
+            <div class="form-group full-width media-upload-box">
+                <label><i class="fas fa-photo-film"></i> More photos &amp; videos <span class="opt">(for interested buyers to view on the listing page)</span></label>
+                {% if media %}
+                <div class="media-edit-grid">
+                    {% for m in media %}
+                    <label class="media-edit-item">
+                        {% if m.media_type == 'video' %}
+                            <video src="{{ m.file_url }}" preload="metadata" muted></video>
+                            <span class="media-tag"><i class="fas fa-video"></i></span>
+                        {% else %}
+                            <img src="{{ m.file_url }}" alt="">
+                        {% endif %}
+                        <span class="media-remove"><input type="checkbox" name="remove_media" value="{{ m.id }}"> Remove</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <div class="upload-dropzone" id="galleryDropzone" tabindex="0">
+                    <i class="fas fa-cloud-arrow-up"></i>
+                    <strong>Drag photos or videos here</strong>
+                    <span>or click to browse your device</span>
+                    <input type="file" name="gallery" id="galleryFiles" accept="image/*,video/*" multiple>
+                </div>
+                <div class="upload-summary" id="gallerySummary" aria-live="polite">Add more media to this listing.</div>
+                <div class="media-preview-grid" id="galleryPreview"></div>
+                <small class="opt">Add as many photos and videos as you need. Photos max 8 MB each; videos max 60 MB each. Total upload size is subject to the server limit.</small>
+            </div>
+        </div>
+
+        <button type="submit" class="submit-btn">
+            <i class="fas fa-save"></i> Save Changes
+        </button>
+
+        <p class="form-foot">
+            <a href="{{ url_for('vendor_dashboard') }}">← Back to dashboard</a>
+        </p>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/media-upload.js') }}"></script>
+{% endblock %}

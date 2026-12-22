@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Create Administrator Account · AFIT Property Portal{% endblock %}
+{% block content %}
+<div class="form-page admin-login-page">
+    <h1>Create the <em>admin account</em>.</h1>
+    <p class="form-sub">One-time setup. The registration page automatically closes after the first administrator account is created.</p>
+
+    <form method="POST" class="property-form admin-login-form">
+        <div class="form-grid">
+            <div class="form-group full-width">
+                <label for="admin-name">Full name</label>
+                <input id="admin-name" type="text" name="full_name" maxlength="120"
+                       required autocomplete="name" placeholder="Your full name">
+            </div>
+            <div class="form-group full-width">
+                <label for="admin-email">Email address</label>
+                <input id="admin-email" type="email" name="email" maxlength="255"
+                       required autocomplete="username" placeholder="you@example.com">
+            </div>
+            <div class="form-group full-width">
+                <label for="admin-password">Create password</label>
+                <input id="admin-password" type="password" name="password"
+                       required minlength="12" autocomplete="new-password"
+                       placeholder="At least 12 characters">
+                <small>Use at least 12 characters. A unique password is strongly recommended.</small>
+            </div>
+            <div class="form-group full-width">
+                <label for="admin-confirm-password">Confirm password</label>
+                <input id="admin-confirm-password" type="password" name="confirm_password"
+                       required minlength="12" autocomplete="new-password">
+            </div>
+        </div>
+        <button type="submit" class="submit-btn">Create administrator account</button>
+    </form>
+</div>
+{% endblock %}

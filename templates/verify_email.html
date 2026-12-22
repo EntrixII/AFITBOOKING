@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Verify Email · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="form-page" style="max-width:480px;">
+    <span class="hero-kicker" style="display:inline-flex;">
+        <i class="fas fa-envelope-circle-check"></i> Email verification
+    </span>
+    <h1>Enter your <em>code</em>.</h1>
+    <p class="form-sub">
+        We emailed a 6-digit code to <strong>{{ account.email }}</strong>. It's valid for {{ ttl }} minutes.
+        You can also just click the link in the same email.
+    </p>
+
+    <form method="POST" action="{{ url_for('verify_code', next=request.args.get('next', '')) }}" class="property-form">
+        <div class="form-group">
+            <label for="code">6-digit code</label>
+            <input id="code" class="code-input" type="text" name="code" required autofocus
+                   inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 \-]{6,9}"
+                   maxlength="9" placeholder="123456">
+        </div>
+        <button type="submit" class="submit-btn" style="width:100%;justify-content:center;margin-top:18px;">
+            <i class="fas fa-check-circle"></i> Verify
+        </button>
+    </form>
+
+    <form method="POST" action="{{ url_for('resend_verification') }}" style="text-align:center;margin-top:16px;">
+        <span class="opt">Didn't get it? Check spam, or</span>
+        <button type="submit" class="link-btn">send a new code</button>
+    </form>
+
+    <p class="form-foot">
+        Wrong address? Create a new account with the right email, or
+        <a href="{{ url_for('vendor_logout') if kind == 'vendor' else url_for('customer_logout') }}"
+           onclick="event.preventDefault();document.getElementById('so').submit();">sign out</a>.
+    </p>
+    <form id="so" method="POST" action="{{ url_for('vendor_logout') if kind == 'vendor' else url_for('customer_logout') }}" style="display:none;"></form>
+</div>
+
+{% endblock %}

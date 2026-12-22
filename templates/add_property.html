@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}List Your Property · AFIT Kaduna Property Portal{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/media-upload.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+
+<div class="form-page">
+    <h1>List a <em>property</em> on AFIT.</h1>
+    <p class="form-sub">
+        Fill in the details below. Your listing goes live instantly to the AFIT Kaduna community.
+    </p>
+
+    <form method="POST" action="{{ url_for('add_property') }}" class="property-form" enctype="multipart/form-data">
+
+        <div class="form-grid">
+
+            <div class="form-group full-width">
+                <label>Property Title *</label>
+                <input type="text" name="title" required
+                       placeholder="e.g. 2-Bedroom Self-Contain near AFIT Gate"
+                       value="{{ request.form.get('title', '') }}">
+            </div>
+
+            <div class="form-group full-width">
+                <label>Location *</label>
+                <input type="text" name="location" required
+                       placeholder="e.g. Kawo Road, Kaduna"
+                       value="{{ request.form.get('location', '') }}">
+            </div>
+
+            <div class="form-group">
+                <label>Listing as</label>
+                <input type="text" value="{{ vendor.full_name }}" disabled
+                       style="background:#f4f6f9;color:#5b6577;cursor:not-allowed;">
+            </div>
+
+            <div class="form-group">
+                <label>Listing Type *</label>
+                <select name="listing_type" required>
+                    <option value="sale" {{ 'selected' if request.form.get('listing_type') == 'sale' }}>For Sale</option>
+                    <option value="rent" {{ 'selected' if request.form.get('listing_type') == 'rent' }}>For Rent</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Price (₦ Naira) *</label>
+                <input type="number" name="price" min="0" required
+                       placeholder="e.g. 120000"
+                       value="{{ request.form.get('price', '') }}">
+            </div>
+
+            <div class="form-group">
+                <label>Bedrooms</label>
+                <input type="number" name="bedrooms" min="1"
+                       value="{{ request.form.get('bedrooms', 1) }}">
+            </div>
+
+            <div class="form-group">
+                <label>Bathrooms</label>
+                <input type="number" name="bathrooms" min="1"
+                       value="{{ request.form.get('bathrooms', 1) }}">
+            </div>
+
+            <div class="form-group">
+                <label>Area (sqft)</label>
+                <input type="number" name="sqft" min="0"
+                       value="{{ request.form.get('sqft', 0) }}">
+            </div>
+
+            <div class="form-group full-width">
+                <label>Cover photo <span class="opt">(shown on the public listing — upload from your device or paste a link)</span></label>
+                <input type="file" name="cover_file" id="coverFile" accept="image/*">
+                <div id="coverPreview" class="single-image-preview" aria-live="polite"></div>
+                <input type="url" name="image_url" style="margin-top:8px;"
+                       placeholder="…or paste an image link: https://images.unsplash.com/photo-..."
+                       value="{{ request.form.get('image_url', '') }}">
+                <small class="opt">If you choose a file, it is used instead of the link. Leave both blank for a default photo.</small>
+            </div>
+
+            <div class="form-group full-width media-upload-box">
+                <label><i class="fas fa-photo-film"></i> More photos &amp; videos <span class="opt">(optional — for interested buyers to view on the listing page)</span></label>
+                <div class="upload-dropzone" id="galleryDropzone" tabindex="0">
+                    <i class="fas fa-cloud-arrow-up"></i>
+                    <strong>Drag photos or videos here</strong>
+                    <span>or click to browse your device</span>
+                    <input type="file" name="gallery" id="galleryFiles" accept="image/*,video/*" multiple>
+                </div>
+                <div class="upload-summary" id="gallerySummary" aria-live="polite">No files selected yet.</div>
+                <div class="media-preview-grid" id="galleryPreview"></div>
+                <small class="opt">Add as many photos and videos as you need. JPG, PNG, WEBP, GIF (max 8 MB each); MP4, WEBM, MOV (max 60 MB each). Your server's total upload-size limit still applies.</small>
+            </div>
+
+        </div>
+
+        <button type="submit" class="submit-btn">
+            <i class="fas fa-plus-circle"></i> Publish Listing
+        </button>
+
+        <p class="form-foot">
+            <a href="{{ url_for('vendor_dashboard') }}">← Back to dashboard</a>
+            &nbsp;·&nbsp;
+            <a href="{{ url_for('index') }}">View public listings</a>
+        </p>
+
+    </form>
+</div>
+
+{% endblock %}

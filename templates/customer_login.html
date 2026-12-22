@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Sign In · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="form-page" style="max-width:480px;">
+    <span class="hero-kicker" style="display:inline-flex;">
+        <i class="fas fa-right-to-bracket"></i> Customer Sign In
+    </span>
+    <h1>Welcome <em>back</em>.</h1>
+    <p class="form-sub">Sign in to view your cart and orders.</p>
+
+    <form method="POST"
+          action="{{ url_for('customer_login', next=request.args.get('next', '')) }}"
+          class="property-form">
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="email">Email address *</label>
+            <input id="email" type="email" name="email" required autofocus
+                   placeholder="you@example.com"
+                   value="{{ request.form.get('email', '') }}">
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+            <label for="password">Password *</label>
+            <input id="password" type="password" name="password" required>
+        </div>
+
+        <button type="submit" class="submit-btn" style="width:100%;justify-content:center;margin-top:8px;">
+            <i class="fas fa-right-to-bracket"></i> Sign in
+        </button>
+
+        <p class="form-foot" style="margin-top:20px;">
+            New here? <a href="{{ url_for('customer_register', next=request.args.get('next', '')) }}">Create an account →</a>
+        </p>
+        <p class="form-foot" style="margin-top:6px;">
+            Vendor? <a href="{{ url_for('vendor_login') }}">Vendor login</a>
+        </p>
+    </form>
+</div>
+
+{% endblock %}

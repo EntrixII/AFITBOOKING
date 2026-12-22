@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_card.html" import card with context %}
+{% block title %}AFIT Kaduna · Book, Buy, Sell Property{% endblock %}
+
+{% block content %}
+
+<!-- HERO: two aligned columns -->
+<section class="hero">
+    <div class="hero-left">
+        <div class="hero-kicker">
+            <i class="fas fa-location-dot"></i> Kaduna · NAF Base, Kawo
+        </div>
+        <h1>Property, <em>fit</em> for AFIT.</h1>
+        <p class="hero-sub">
+            A verified marketplace for the AFIT Kaduna community.
+            Rent, buy, or list property all in one place.
+        </p>
+
+        <form class="search-form" method="GET" action="{{ url_for('index') }}">
+            <i class="fas fa-search"></i>
+            <input type="text" name="q" value="{{ q }}" placeholder="Search by location, title, or keyword">
+            <button type="submit">Search</button>
+        </form>
+
+        <div class="quick-filters">
+            <a href="{{ url_for('index') }}" class="{{ 'on' if not active_type }}">All</a>
+            <a href="{{ url_for('index', type='sale') }}" class="{{ 'on' if active_type == 'sale' }}">For Sale</a>
+            <a href="{{ url_for('index', type='rent') }}" class="{{ 'on' if active_type == 'rent' }}">For Rent</a>
+        </div>
+    </div>
+
+    <div class="hero-right">
+        {% if hero and hero[0] %}
+        <div class="hero-featured">
+            <div class="hero-featured-img" style="background-image:url('{{ hero[0].image_url }}');">
+                <span class="badge {{ hero[0].listing_type }}">
+                    {{ 'For Sale' if hero[0].listing_type == 'sale' else 'For Rent' }}
+                </span>
+            </div>
+            <div class="hero-featured-body">
+                <h3>{{ hero[0].title }}</h3>
+                <div class="meta"><i class="fas fa-location-dot"></i> {{ hero[0].location }}</div>
+                <div class="hero-price">
+                    ₦{{ "{:,}".format(hero[0].price) }}
+                    {% if hero[0].listing_type == 'rent' %}<small>/month</small>{% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- STAT BAR: replaces floating "sellers strip" -->
+<div class="stat-bar">
+    <div class="stat-item">
+        <span class="stat-num">{{ stats.sellers }}</span>
+        <span class="stat-label">Verified Sellers</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-num">{{ stats.total }}</span>
+        <span class="stat-label">Listings</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-num">Kaduna</span>
+        <span class="stat-label">Location</span>
+    </div>
+    <a href="{{ url_for('add_property') }}" class="stat-cta">Post a Property <i class="fas fa-arrow-right"></i></a>
+</div>
+
+<!-- SECTION HEADER -->
+<div class="section-head">
+    <h2>{% if q or active_type %}Results{% else %}Available Properties{% endif %}</h2>
+    <span class="result-count">{{ properties|length }} listing(s)</span>
+</div>
+
+<!-- PROPERTY GRID -->
+<div class="property-grid">
+    {% for p in properties %}
+        {{ card(p) }}
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-building-circle-exclamation"></i>
+        <p>No properties found. <a href="{{ url_for('add_property') }}">List the first one</a>.</p>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

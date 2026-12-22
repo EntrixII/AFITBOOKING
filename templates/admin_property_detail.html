@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }} · Listing review · AFIT Property Portal{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('admin_dashboard') }}">Admin</a> › <a href="{{ url_for('admin_dashboard') }}#listings">Listings</a> › {{ p.title }}</p>
+
+<div class="admin-heading">
+    <div>
+        <span class="admin-kicker">LISTING REVIEW</span>
+        <h1>{{ p.title }}</h1>
+        <p>
+            <span class="admin-pill {{ 'good' if p.approval_status == 'approved' else ('blocked' if p.approval_status == 'rejected' else 'pending') }}">{{ p.approval_status|title }}</span>
+            {% if p.vendor_id and p.vendor_approval_status != 'approved' %}<span class="admin-pill blocked">Vendor is {{ p.vendor_approval_status }} — listing stays hidden</span>{% endif %}
+        </p>
+    </div>
+    <a class="admin-logout admin-link" href="{{ url_for('admin_dashboard') }}#approvals">← Back to dashboard</a>
+</div>
+
+<section class="admin-panel">
+    <div class="admin-panel-head"><div><h2>Decision</h2><p>Only approved listings from approved vendors appear on the site. The vendor is emailed either way. If they edit the listing later, it returns here for re-approval.</p></div></div>
+    <form method="POST" class="admin-review-form">
+        <label for="review_note">Note to the vendor <small>(required when rejecting)</small></label>
+        <textarea id="review_note" name="review_note" maxlength="255" rows="2" placeholder="e.g. Photos are blurry; please upload clearer ones.">{{ p.review_note or '' }}</textarea>
+        <div class="admin-review-buttons">
+            <button class="admin-action activate" type="submit" formaction="{{ url_for('admin_review_property', property_id=p.id, action='approve') }}">✓ Approve listing</button>
+            <button class="admin-action danger" type="submit" formaction="{{ url_for('admin_review_property', property_id=p.id, action='reject') }}" onclick="return confirm('Reject this listing?')">✕ Reject listing</button>
+        </div>
+        {% if p.reviewed_at %}<small>Last decision: {{ p.reviewed_at.strftime('%d %b %Y %H:%M') }}</small>{% endif %}
+    </form>
+</section>
+
+<section class="admin-panel">
+    <div class="admin-panel-head"><h2>Listing details</h2></div>
+    <dl class="admin-facts">
+        <div><dt>Title</dt><dd>{{ p.title }}</dd></div>
+        <div><dt>Listing type</dt><dd>{{ 'For sale' if p.listing_type == 'sale' else 'For rent' }}</dd></div>
+        <div><dt>Price</dt><dd>₦{{ "{:,}".format(p.price) }}{% if p.listing_type == 'rent' %} / month{% endif %}</dd></div>
+        <div><dt>Location</dt><dd>{{ p.location }}</dd></div>
+        <div><dt>Bedrooms</dt><dd>{{ p.bedrooms }}</dd></div>
+        <div><dt>Bathrooms</dt><dd>{{ p.bathrooms }}</dd></div>
+        <div><dt>Size</dt><dd>{{ "{:,}".format(p.sqft or 0) }} sqft</dd></div>
+        <div><dt>Submitted</dt><dd>{{ p.created_at.strftime('%d %b %Y %H:%M') if p.created_at else '—' }}</dd></div>
+    </dl>
+</section>
+
+<section class="admin-panel">
+    <div class="admin-panel-head"><h2>Vendor</h2>{% if p.vendor_id %}<a class="admin-action admin-link" href="{{ url_for('admin_vendor_detail', vendor_id=p.vendor_id) }}">Open vendor page</a>{% endif %}</div>
+    {% if p.vendor_id %}
+    <dl class="admin-facts">
+        <div><dt>Name</dt><dd>{{ p.vendor_name }} · {{ p.vendor_type|title }}</dd></div>
+        <div><dt>Vendor approval</dt><dd><span class="admin-pill {{ 'good' if p.vendor_approval_status == 'approved' else ('blocked' if p.vendor_approval_status == 'rejected' else 'pending') }}">{{ p.vendor_approval_status|title }}</span></dd></div>
+        <div><dt>Email</dt><dd>{{ p.vendor_email }} · {{ 'verified' if p.vendor_email_verified else 'not verified' }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ p.vendor_phone }}</dd></div>
+        <div><dt>WhatsApp</dt><dd>{{ p.vendor_whatsapp or '—' }}</dd></div>
+        <div><dt>ID (NIN)</dt><dd>{{ p.vendor_nin_status|title }}</dd></div>
+    </dl>
+    {% else %}<p class="admin-empty">Legacy listing: no vendor account attached ({{ p.seller_name }}).</p>{% endif %}
+</section>
+
+<section class="admin-panel">
+    <div class="admin-panel-head"><h2>Photos &amp; videos</h2><span>{{ media|length + 1 }} files</span></div>
+    <div class="admin-media-grid">
+        <a href="{{ p.image_url }}" target="_blank" rel="noopener"><img src="{{ p.image_url }}" alt="Cover photo"><small>Cover photo</small></a>
+        {% for m in media %}
+            {% if m.media_type == 'video' %}
+            <div><video controls preload="metadata" playsinline src="{{ m.file_url }}"></video><small>Video</small></div>
+            {% else %}
+            <a href="{{ m.file_url }}" target="_blank" rel="noopener"><img src="{{ m.file_url }}" alt="Photo" loading="lazy"><small>Photo</small></a>
+            {% endif %}
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

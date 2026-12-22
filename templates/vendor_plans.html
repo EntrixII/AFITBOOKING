@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Plans · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+<div class="section-head" style="margin-top:20px;">
+    <h2>Choose your <em>plan</em></h2>
+    <a href="{{ url_for('vendor_dashboard') }}" class="filter-clear">← My listings</a>
+</div>
+
+<p class="earn-note">Your properties are displayed on the portal while your plan is active. Pick the plan that suits you. Registering is free; the plan is the monthly or yearly allocation to the school.</p>
+
+{% if g.vendor.approval_status == 'pending' %}
+<div class="review-banner pending"><strong>Waiting for admin approval.</strong> You can pay for a plan as soon as your vendor account is approved.</div>
+{% elif g.vendor.approval_status == 'rejected' %}
+<div class="review-banner rejected"><strong>Your vendor application was not approved,</strong> so plans aren't available.</div>
+{% elif g.vendor.plan_active and current %}
+<div class="review-banner approved"><strong>Your {{ current.name }} {{ current.period|lower }} plan is active</strong> until {{ g.vendor.plan_expires_at.strftime('%d %b %Y') }}. Paying again adds time to the end of your current plan.</div>
+{% else %}
+<div class="review-banner pending"><strong>You don't have an active plan.</strong> Choose one below to start listing. {% if g.vendor.plan_expires_at %}Your last plan ended on {{ g.vendor.plan_expires_at.strftime('%d %b %Y') }}, so your properties are hidden until you renew.{% endif %}</div>
+{% endif %}
+
+{% for period in ('Monthly', 'Yearly') %}
+<h3 class="plan-heading">{{ period }} plans{% if period == 'Yearly' %} <small>best value</small>{% endif %}</h3>
+<div class="plan-grid">
+    {% for p in PLANS.values() if p.period == period %}
+    <article class="plan-card {{ 'plan-plus' if p.priority }}">
+        {% if p.priority %}<span class="plan-flag">Ranked first</span>{% endif %}
+        <h4>{{ p.name }}</h4>
+        <div class="plan-price">₦{{ "{:,}".format(p.price) }}<small>/ {{ 'month' if period == 'Monthly' else 'year' }}</small></div>
+        <ul>
+            <li><i class="fas fa-check"></i> Up to <strong>{{ p.max_listings }}</strong> listings</li>
+            <li><i class="fas fa-check"></i> Photos &amp; video on every listing</li>
+            <li><i class="fas fa-check"></i> Buyers message you directly</li>
+            {% if p.priority %}
+            <li class="plus"><i class="fas fa-arrow-up-right-dots"></i> <strong>Lead ranking:</strong> your listings appear first on the home and buy pages</li>
+            {% else %}
+            <li class="muted"><i class="fas fa-minus"></i> Standard ranking</li>
+            {% endif %}
+            {% if period == 'Yearly' %}<li><i class="fas fa-check"></i> {{ p.days }} days of display in one payment</li>{% endif %}
+        </ul>
+        {% if g.vendor.approval_status == 'approved' %}
+        <form method="POST" action="{{ url_for('vendor_buy_plan', plan_key=p.key) }}">
+            <button type="submit" class="submit-btn buy-btn" {{ '' if paystack_enabled else 'disabled' }}>
+                <i class="fas fa-lock"></i> {{ 'Renew' if g.vendor.plan_key == p.key and g.vendor.plan_active else 'Pay' }} ₦{{ "{:,}".format(p.price) }}
+            </button>
+        </form>
+        {% else %}
+        <button class="submit-btn buy-btn" disabled>Available after approval</button>
+        {% endif %}
+    </article>
+    {% endfor %}
+</div>
+{% endfor %}
+
+{% if g.vendor.approval_status == 'approved' and not paystack_enabled %}
+<p class="buy-note">Online payment isn't switched on yet. Contact the admin to activate your plan.</p>
+{% endif %}
+
+{% if history %}
+<h3 class="plan-heading">Payment history</h3>
+<div class="table-wrap">
+<table class="data-table">
+    <thead><tr><th>Plan</th><th>Amount</th><th>How</th><th>From</th><th>Until</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+        <tr>
+            <td>{{ PLANS[h.plan_key].name }} · {{ PLANS[h.plan_key].period }}</td>
+            <td>₦{{ "{:,}".format(h.amount|int) }}</td>
+            <td>{{ 'Paid online' if h.method == 'paystack' else 'Activated by admin' }}</td>
+            <td>{{ h.starts_at.strftime('%d %b %Y') if h.starts_at }}</td>
+            <td>{{ h.ends_at.strftime('%d %b %Y') if h.ends_at }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

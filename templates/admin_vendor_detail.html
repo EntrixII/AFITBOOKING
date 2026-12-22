@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ v.full_name }} · Vendor review · AFIT Property Portal{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('admin_dashboard') }}">Admin</a> › <a href="{{ url_for('admin_dashboard') }}#vendors">Vendors</a> › {{ v.full_name }}</p>
+
+<div class="admin-heading">
+    <div>
+        <span class="admin-kicker">VENDOR REVIEW</span>
+        <h1>{{ v.full_name }}</h1>
+        <p>
+            <span class="admin-pill {{ 'good' if v.approval_status == 'approved' else ('blocked' if v.approval_status == 'rejected' else 'pending') }}">{{ v.approval_status|title }}</span>
+            <span class="admin-pill {{ 'good' if v.is_active else 'blocked' }}">{{ 'Account active' if v.is_active else 'Account disabled' }}</span>
+        </p>
+    </div>
+    <a class="admin-logout admin-link" href="{{ url_for('admin_dashboard') }}#approvals">← Back to dashboard</a>
+</div>
+
+<section class="admin-panel">
+    <div class="admin-panel-head"><div><h2>Decision</h2><p>Approved vendors can list properties. Rejected vendors cannot, and see your reason on their dashboard. They are emailed either way.</p></div></div>
+    <form method="POST" class="admin-review-form" id="vendor-review">
+        <label for="review_note">Note to the vendor <small>(required when rejecting)</small></label>
+        <textarea id="review_note" name="review_note" maxlength="255" rows="2" placeholder="e.g. We could not confirm your phone number.">{{ v.review_note or '' }}</textarea>
+        <div class="admin-review-buttons">
+            <button class="admin-action activate" type="submit" formaction="{{ url_for('admin_review_vendor', vendor_id=v.id, action='approve') }}">✓ Approve vendor</button>
+            <button class="admin-action danger" type="submit" formaction="{{ url_for('admin_review_vendor', vendor_id=v.id, action='reject') }}" onclick="return confirm('Reject this vendor?')">✕ Reject vendor</button>
+        </div>
+        {% if v.reviewed_at %}<small>Last decision: {{ v.reviewed_at.strftime('%d %b %Y %H:%M') }}</small>{% endif %}
+    </form>
+</section>
+
+<section class="admin-panel">
+    <div class="admin-panel-head"><h2>Account details</h2></div>
+    <dl class="admin-facts">
+        <div><dt>Full name</dt><dd>{{ v.full_name }}</dd></div>
+        <div><dt>Vendor type</dt><dd>{{ v.vendor_type|title }}</dd></div>
+        <div><dt>Email</dt><dd>{{ v.email }}</dd></div>
+        <div><dt>Email verified</dt><dd>{{ 'Yes' if v.email_verified else 'No' }}{% if v.verified_at %} · {{ v.verified_at.strftime('%d %b %Y') }}{% endif %}</dd></div>
+        <div><dt>Phone</dt><dd>{{ v.phone }}</dd></div>
+        <div><dt>WhatsApp</dt><dd>{{ v.whatsapp or '—' }}</dd></div>
+        <div class="wide"><dt>What they say they list</dt><dd>{{ v.property_scope or '—' }}</dd></div>
+        <div><dt>ID (NIN) status</dt><dd>{{ v.nin_status|title }}{% if v.nin_last4 %} · ends {{ v.nin_last4 }}{% endif %}</dd></div>
+        <div><dt>NIN attempts</dt><dd>{{ v.nin_attempts }}{% if v.nin_verified_at %} · verified {{ v.nin_verified_at.strftime('%d %b %Y') }}{% endif %}</dd></div>
+        <div><dt>Signed up</dt><dd>{{ v.created_at.strftime('%d %b %Y %H:%M') if v.created_at else '—' }}</dd></div>
+        <div><dt>Payout bank</dt><dd>{% if v.bank_name %}{{ v.bank_name }} · {{ v.account_number }} · {{ v.account_name }}{% else %}Not added{% endif %}</dd></div>
+    </dl>
+</section>
+
+<section class="admin-panel">
+    <div class="admin-panel-head"><div><h2>Subscription plan</h2><p>Vendors pay online from their Plans page. If someone paid the school directly, activate their plan here.</p></div>
+        <span class="admin-pill {{ 'good' if plan_active else 'pending' }}">{{ 'Active' if plan_active else 'No active plan' }}</span></div>
+    <dl class="admin-facts">
+        <div><dt>Current plan</dt><dd>{% if v.plan_key and PLANS.get(v.plan_key) %}{{ PLANS[v.plan_key].name }} · {{ PLANS[v.plan_key].period }}{% else %}None yet{% endif %}</dd></div>
+        <div><dt>{{ 'Expires' if plan_active else 'Expired / ended' }}</dt><dd>{{ v.plan_expires_at.strftime('%d %b %Y %H:%M') if v.plan_expires_at else '—' }}</dd></div>
+    </dl>
+    <form method="POST" action="{{ url_for('admin_grant_plan', vendor_id=v.id) }}" class="admin-review-form">
+        <label for="plan_key">Activate a plan by hand</label>
+        <select id="plan_key" name="plan_key" required>
+            {% for p in PLANS.values() %}<option value="{{ p.key }}">{{ p.name }} · {{ p.period }} · ₦{{ "{:,}".format(p.price) }}</option>{% endfor %}
+        </select>
+        <input type="text" name="note" maxlength="255" placeholder="Note, e.g. Paid cash to bursar, receipt 1042">
+        <div class="admin-review-buttons"><button class="admin-action activate" type="submit" onclick="return confirm('Activate this plan for the vendor? It adds time to any plan they already have.')">Activate plan</button></div>
+    </form>
+    {% if subs %}
+    <div class="admin-table-wrap"><table class="admin-table">
+        <thead><tr><th>Plan</th><th>Amount</th><th>How</th><th>From</th><th>Until</th></tr></thead>
+        <tbody>{% for s in subs %}<tr><td>{{ PLANS[s.plan_key].name }} · {{ PLANS[s.plan_key].period }}</td><td>₦{{ "{:,}".format(s.amount|int) }}</td><td>{{ 'Paid online' if s.method == 'paystack' else 'By admin' }}{% if s.note %}<small>{{ s.note }}</small>{% endif %}</td><td>{{ s.starts_at.strftime('%d %b %Y') if s.starts_at }}</td><td>{{ s.ends_at.strftime('%d %b %Y') if s.ends_at }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+</section>
+
+<section class="admin-stat-grid three">
+    <article class="admin-stat"><span>Listings</span><strong>{{ listings|length }}</strong><small>{{ listings|selectattr('approval_status','equalto','approved')|list|length }} approved</small></article>
+    <article class="admin-stat"><span>Orders completed</span><strong>{{ money.sales }}</strong><small>Marked completed by the vendor</small></article>
+    <article class="admin-stat"><span>Total earnings</span><strong>₦{{ "{:,}".format(money.total|int) }}</strong><small>Sum of completed orders</small></article>
+</section>
+
+<section class="admin-panel">
+    <div class="admin-panel-head"><h2>This vendor's listings</h2><span>{{ listings|length }}</span></div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Property</th><th>Price</th><th>Type</th><th>Approval</th><th></th></tr></thead>
+            <tbody>
+            {% for p in listings %}
+                <tr>
+                    <td><div class="admin-property"><img src="{{ p.image_url }}" alt=""><div><strong>{{ p.title }}</strong><small>{{ p.location }}</small></div></div></td>
+                    <td>₦{{ "{:,}".format(p.price) }}</td>
+                    <td>{{ 'For sale' if p.listing_type == 'sale' else 'For rent' }}</td>
+                    <td><span class="admin-pill {{ 'good' if p.approval_status == 'approved' else ('blocked' if p.approval_status == 'rejected' else 'pending') }}">{{ p.approval_status|title }}</span></td>
+                    <td><a class="admin-action admin-link" href="{{ url_for('admin_property_detail', property_id=p.id) }}">Open</a></td>
+                </tr>
+            {% else %}<tr><td colspan="5" class="admin-empty">No listings yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

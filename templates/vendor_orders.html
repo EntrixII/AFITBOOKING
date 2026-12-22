@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Orders Received · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="section-head" style="margin-top:20px;">
+    <h2>Orders <em>received</em></h2>
+    <span><a href="{{ url_for('vendor_earnings') }}" class="filter-clear">Earnings →</a> &nbsp; <a href="{{ url_for('vendor_dashboard') }}" class="filter-clear">← My listings</a></span>
+</div>
+
+{% if rows %}
+<div class="table-wrap">
+<table class="data-table">
+    <thead>
+        <tr><th>Ref</th><th>Property</th><th>Price</th><th>Customer</th><th>Payment</th><th>Date</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            <td><strong>{{ r.reference }}</strong></td>
+            <td>{{ r.title }}<br><small class="opt">{{ r.location }}</small>
+                {% if r.note %}<br><small><em>“{{ r.note }}”</em></small>{% endif %}</td>
+            <td>₦{{ "{:,}".format(r.price) }}{% if r.listing_type == 'rent' %}/mo{% endif %}</td>
+            <td>{{ r.customer_name or '—' }}<br>
+                <small><i class="fas fa-phone"></i> {{ r.contact_phone }}</small><br>
+                <small>{{ r.customer_email or '' }}</small></td>
+            <td>{% if r.payment_method == 'paystack' %}<span class="pill ok" style="margin:0;"><i class="fas fa-circle-check"></i> Paid online</span>
+                {% else %}{{ payment_methods[r.payment_method] }}{% endif %}</td>
+            <td>{{ r.created_at.strftime('%d %b %Y') if r.created_at else '' }}</td>
+            <td>
+                {% if r.completed_at %}
+                    <span class="pill ok" style="margin:0;"><i class="fas fa-circle-check"></i> Completed</span>
+                {% elif r.status == 'cancelled' %}
+                    <span class="pill st-cancelled">Cancelled</span>
+                {% else %}
+                    <span class="pill st-{{ r.status }}">{{ r.status|capitalize }}</span>
+                    <form method="POST" action="{{ url_for('vendor_complete_order_item', item_id=r.item_id) }}" style="margin:6px 0 0;"
+                          onsubmit="return confirm('Mark this order as completed? ₦{{ '{:,}'.format(r.price) }} will be added to your earnings.')">
+                        <button type="submit" class="card-seller" style="border:none;cursor:pointer;background:#e5f5eb;color:#176b36;"><i class="fas fa-check"></i> Mark completed</button>
+                    </form>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-inbox"></i>
+    <p>No orders yet. When a customer checks out with one of your listings it will show up here.</p>
+</div>
+{% endif %}
+
+{% endblock %}

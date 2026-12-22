@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.reference }} · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="section-head" style="margin-top:20px;">
+    <h2>Order <em>{{ order.reference }}</em></h2>
+    <a href="{{ url_for('customer_account') }}" class="filter-clear">← All orders</a>
+</div>
+
+<div class="cart-layout">
+    <div class="cart-list">
+        {% for i in items %}
+        <article class="cart-row">
+            <div class="cart-info" style="grid-column:1 / 3;">
+                <span class="badge-inline {{ i.listing_type }}">{{ 'For Sale' if i.listing_type == 'sale' else 'For Rent' }}</span>
+                <h3>
+                    {% if i.property_id %}
+                        <a class="card-link" href="{{ url_for('property_detail', property_id=i.property_id) }}">{{ i.title }}</a>
+                    {% else %}{{ i.title }}{% endif %}
+                </h3>
+                <div class="meta" style="margin-bottom:6px;"><i class="fas fa-location-dot"></i> {{ i.location }}</div>
+                <div class="meta" style="margin-bottom:0;">
+                    <i class="fas fa-user-tie"></i> {{ i.vendor_name or 'Vendor' }}
+                    {% if i.vendor_phone %} · <i class="fas fa-phone"></i> {{ i.vendor_phone }}{% endif %}
+                </div>
+                {% if order.payment_method == 'pay_on_inspection' and order.status != 'cancelled' %}
+                    {% if i.completed_at %}
+                    <span class="pill ok" style="margin-top:8px;"><i class="fas fa-circle-check"></i> Payment recorded</span>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('customer_confirm_paid', reference=order.reference, item_id=i.id) }}" style="margin-top:8px;"
+                          onsubmit="return confirm('Confirm that you have inspected and paid ₦{{ '{:,}'.format(i.price) }}? This cannot be undone.')">
+                        <button type="submit" class="link-btn"><i class="fas fa-check"></i> I have inspected and paid</button>
+                    </form>
+                    {% endif %}
+                {% endif %}
+                {% if i.property_id and i.vendor_id %}
+                <form method="POST" action="{{ url_for('chat_start', property_id=i.property_id) }}" style="margin-top:8px;">
+                    <button type="submit" class="link-btn"><i class="fas fa-comments"></i> Message vendor</button>
+                </form>
+                {% endif %}
+            </div>
+            <div class="cart-price">₦{{ "{:,}".format(i.price) }}{% if i.listing_type == 'rent' %}<small>/mo</small>{% endif %}</div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <aside class="buy-box summary-box">
+        <h4>Summary</h4>
+        <div class="summary-line"><span>Status</span><span class="pill st-{{ order.status }}">{{ order.status|capitalize }}</span></div>
+        <div class="summary-line"><span>Placed</span><span>{{ order.created_at.strftime('%d %b %Y, %H:%M') if order.created_at else '' }}</span></div>
+        <div class="summary-line"><span>Payment</span><span>
+            {% if order.payment_method == 'paystack' %}
+                {% if order.payment_status == 'paid' %}<span class="pill ok"><i class="fas fa-circle-check"></i> Paid online</span>
+                {% elif order.payment_status == 'failed' %}<span class="pill st-cancelled">Payment failed</span>
+                {% else %}<span class="pill warn">Awaiting payment</span>{% endif %}
+            {% else %}{{ payment_methods[order.payment_method] }}{% endif %}
+        </span></div>
+        <div class="summary-line"><span>Contact</span><span>{{ order.contact_phone }}</span></div>
+        <div class="summary-line total"><span>Total</span><span>₦{{ "{:,}".format(order.total) }}</span></div>
+        {% if order.payment_method == 'paystack' and order.payment_status in ('awaiting', 'failed') %}
+            {% if paystack_enabled %}
+            <form method="POST" action="{{ url_for('order_pay', reference=order.reference) }}">
+                <button type="submit" class="submit-btn buy-btn"><i class="fas fa-lock"></i> Pay ₦{{ "{:,}".format(order.total) }} now</button>
+            </form>
+            <p class="buy-note">Vendors are only notified once your payment is confirmed.</p>
+            {% endif %}
+        {% endif %}
+        {% if order.note %}<p class="buy-note"><strong>Your note:</strong> {{ order.note }}</p>{% endif %}
+        <p class="buy-note">The vendor will contact you to arrange the next step.</p>
+    </aside>
+</div>
+
+{% endblock %}

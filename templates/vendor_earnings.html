@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Earnings · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+<div class="section-head" style="margin-top:20px;">
+    <h2>My <em>earnings</em></h2>
+    <a href="{{ url_for('vendor_dashboard') }}" class="filter-clear">← My listings</a>
+</div>
+
+<p class="earn-note">Your earnings are the total of every order you mark as <strong>Completed</strong> on the <a href="{{ url_for('vendor_orders') }}">Orders</a> page. When a customer pays online, the payment goes straight into your bank account below. The portal never holds your money.</p>
+
+<section class="earn-stats">
+    <article><span>Total earnings</span><strong>₦{{ "{:,}".format(total) }}</strong></article>
+    <article><span>Orders completed</span><strong>{{ rows|length }}</strong></article>
+    <article><span>Waiting to be completed</span><strong>₦{{ "{:,}".format(waiting.amount|int) }}</strong><small class="opt">{{ waiting.n }} order{{ '' if waiting.n == 1 else 's' }}</small></article>
+</section>
+
+<div class="property-form earn-bank" id="payout-account" style="padding:22px;margin:20px 0;">
+    <h3 class="box-title">Payment account</h3>
+    {% if bank.paystack_subaccount_code %}
+    <div class="review-banner approved" style="margin:0 0 14px;"><strong>Customers can pay you online.</strong> Payments go straight to {{ bank.bank_name }} · {{ bank.account_number }} · {{ bank.account_name }}. Paystack's normal transaction fee is deducted from each payment.</div>
+    {% else %}
+    <div class="review-banner pending" style="margin:0 0 14px;"><strong>Add your bank account</strong> so customers can pay you online. Until you do, buyers can only choose "pay on inspection" for your listings.</div>
+    {% endif %}
+    {% if paystack_enabled and banks %}
+    <form method="POST" action="{{ url_for('vendor_save_bank') }}" class="earn-bank-form">
+        <div class="form-group"><label for="bank_code">Bank</label>
+            <select id="bank_code" name="bank_code" required>
+                <option value="">Choose your bank</option>
+                {% for name, code in banks %}<option value="{{ code }}" {{ 'selected' if bank.bank_code == code }}>{{ name }}</option>{% endfor %}
+            </select></div>
+        <div class="form-group"><label for="account_number">Account number</label>
+            <input id="account_number" name="account_number" required inputmode="numeric" pattern="\d{10}" maxlength="10" value="{{ bank.account_number or '' }}" placeholder="10 digits"></div>
+        <button type="submit" class="stat-cta" style="padding:10px 18px;border:0;border-radius:6px;cursor:pointer;">{{ 'Update account' if bank.paystack_subaccount_code else 'Save account' }}</button>
+        <small class="opt">We check the account name with your bank before saving it.</small>
+    </form>
+    {% else %}
+    <p class="buy-note">Online payment isn't switched on yet{% if paystack_enabled %}, or the bank list couldn't be loaded. Refresh in a moment{% endif %}.</p>
+    {% endif %}
+</div>
+
+<div class="section-head"><h2>Completed <em>orders</em></h2></div>
+
+{% if rows %}
+<div class="table-wrap">
+<table class="data-table">
+    <thead><tr><th>Order</th><th>Property</th><th>How paid</th><th>Completed</th><th>Amount</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            <td><strong>{{ r.reference }}</strong></td>
+            <td>{{ r.title }}<br><small class="opt">{{ r.location }}</small></td>
+            <td>{{ 'Paid online' if r.payment_method == 'paystack' else 'Pay on inspection' }}</td>
+            <td>{{ r.completed_at.strftime('%d %b %Y') if r.completed_at }}</td>
+            <td><strong>₦{{ "{:,}".format(r.price|int) }}</strong></td>
+        </tr>
+    {% endfor %}
+        <tr><td colspan="4" style="text-align:right;"><strong>Total earnings</strong></td><td><strong>₦{{ "{:,}".format(total) }}</strong></td></tr>
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-wallet"></i>
+    <p>Nothing here yet. When an order is done, open <a href="{{ url_for('vendor_orders') }}">Orders</a> and press "Mark completed". Its amount is added to your total.</p>
+</div>
+{% endif %}
+{% endblock %}

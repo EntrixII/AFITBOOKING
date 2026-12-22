@@ -1,0 +1,41 @@
+{# Shared property card. Usage: {% from "_card.html" import card %}{{ card(p, in_cart) }} #}
+{% macro card(p, in_cart=False) %}
+<article class="property-card">
+    <a class="card-img" href="{{ url_for('property_detail', property_id=p.id) }}"
+       style="background-image:url('{{ p.image_url }}');" aria-label="{{ p.title }}">
+        <span class="badge {{ p.listing_type }}">
+            {{ 'For Sale' if p.listing_type == 'sale' else 'For Rent' }}
+        </span>
+    </a>
+    <div class="card-body">
+        <h3><a class="card-link" href="{{ url_for('property_detail', property_id=p.id) }}">{{ p.title }}</a></h3>
+        <div class="meta"><i class="fas fa-location-dot"></i> {{ p.location }}</div>
+        {% if p.vendor_nin_status == 'verified' %}
+        <div class="vbadge" title="This vendor's identity was verified"><i class="fas fa-shield-halved"></i> ID-verified vendor</div>
+        {% endif %}
+        <div class="card-specs">
+            <span><i class="fas fa-bed"></i> {{ p.bedrooms }}</span>
+            <span><i class="fas fa-bath"></i> {{ p.bathrooms }}</span>
+            <span><i class="fas fa-vector-square"></i> {{ "{:,}".format(p.sqft) }} sqft</span>
+        </div>
+        <div class="card-bottom">
+            <div class="card-price">
+                ₦{{ "{:,}".format(p.price) }}
+                {% if p.listing_type == 'rent' %}<small>/mo</small>{% endif %}
+            </div>
+            {% if in_cart %}
+                <a href="{{ url_for('cart') }}" class="card-action in-cart">
+                    <i class="fas fa-check"></i> In cart
+                </a>
+            {% else %}
+                <form method="POST" action="{{ url_for('cart_add', property_id=p.id) }}" style="margin:0;">
+                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                    <button type="submit" class="card-action">
+                        <i class="fas fa-cart-plus"></i> Add
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</article>
+{% endmacro %}

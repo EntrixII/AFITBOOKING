@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Checkout · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="section-head" style="margin-top:20px;">
+    <h2>Check<em>out</em></h2>
+    <a href="{{ url_for('cart') }}" class="filter-clear">← Back to cart</a>
+</div>
+
+<form method="POST" action="{{ url_for('checkout') }}" class="cart-layout">
+    <div class="property-form" style="padding:26px;">
+        <h3 class="box-title">Contact</h3>
+        <div class="form-group" style="margin-bottom:14px;">
+            <label>Name</label>
+            <input type="text" value="{{ g.customer.full_name }} · {{ g.customer.email }}" disabled
+                   style="background:#f4f6f9;color:#5b6577;cursor:not-allowed;">
+        </div>
+        <div class="form-group" style="margin-bottom:22px;">
+            <label for="phone">Phone the vendor should call *</label>
+            <input id="phone" type="tel" name="phone" required
+                   value="{{ request.form.get('phone', g.customer.phone) }}">
+        </div>
+
+        <h3 class="box-title">Payment</h3>
+        <div class="pay-options">
+            {% set chosen = request.form.get('payment_method', 'pay_on_inspection') %}
+            <label class="pay-option">
+                <input type="radio" name="payment_method" value="pay_on_inspection" {{ 'checked' if chosen == 'pay_on_inspection' }}>
+                <span><strong>Pay on inspection</strong><br>
+                    <small>Nothing to pay now. Visit the property first and pay the vendor directly once you're satisfied.</small></span>
+            </label>
+            <label class="pay-option {{ '' if paystack_enabled else 'disabled' }}">
+                <input type="radio" name="payment_method" value="paystack"
+                       {{ 'checked' if chosen == 'paystack' and paystack_enabled }} {{ '' if paystack_enabled else 'disabled' }}>
+                <span><strong>Pay now with Paystack</strong>
+                    <span class="paybadges"><i class="fas fa-credit-card"></i> Card · Bank · Transfer · USSD</span><br>
+                    <small>{% if paystack_enabled %}You'll be taken to Paystack's secure page, then brought back here. We never see your card details.
+                           {% else %}Not available right now.{% endif %}</small></span>
+            </label>
+        </div>
+
+        <div class="form-group" style="margin-top:20px;">
+            <label for="note">Note to vendor <span class="opt">(optional)</span></label>
+            <input id="note" type="text" name="note" maxlength="500"
+                   placeholder="e.g. I'd like to inspect on Saturday morning"
+                   value="{{ request.form.get('note', '') }}">
+        </div>
+    </div>
+
+    <aside class="buy-box summary-box">
+        <h4>Your order</h4>
+        {% for i in items %}
+        <div class="summary-line">
+            <span>{{ i.title }}</span>
+            <span>₦{{ "{:,}".format(i.price) }}{% if i.listing_type == 'rent' %}/mo{% endif %}</span>
+        </div>
+        {% endfor %}
+        <div class="summary-line total"><span>Total</span><span>₦{{ "{:,}".format(total) }}</span></div>
+        <button type="submit" class="submit-btn buy-btn" id="place-order"><i class="fas fa-check-circle"></i> <span id="place-order-label">Place order</span></button>
+        <p class="buy-note">Placing an order sends your contact details to the vendor(s) so they can reach you.</p>
+    </aside>
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var label = document.getElementById('place-order-label');
+    function sync() {
+        var sel = document.querySelector('input[name="payment_method"]:checked');
+        label.textContent = (sel && sel.value === 'paystack') ? 'Place order & pay' : 'Place order';
+    }
+    document.querySelectorAll('input[name="payment_method"]').forEach(function (r) { r.addEventListener('change', sync); });
+    sync();
+})();
+</script>
+{% endblock %}

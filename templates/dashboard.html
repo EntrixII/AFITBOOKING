@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}My Listings · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+{% if g.vendor.approval_status == 'pending' %}
+<div class="review-banner pending" style="margin-top:20px;"><strong>Waiting for admin approval.</strong> You can list properties as soon as the admin approves your vendor account.</div>
+{% elif g.vendor.approval_status == 'rejected' %}
+<div class="review-banner rejected" style="margin-top:20px;"><strong>Your vendor application was not approved.</strong> Reason: {{ g.vendor.review_note or 'No reason given.' }}</div>
+{% endif %}
+
+{% if g.vendor.approval_status == 'approved' %}
+  {% if g.vendor.plan_active and PLANS.get(g.vendor.plan_key) %}
+  <a class="review-banner approved" href="{{ url_for('vendor_plans') }}" style="display:block;text-decoration:none;margin-top:20px;">
+      <strong>{{ PLANS[g.vendor.plan_key].name }} {{ PLANS[g.vendor.plan_key].period|lower }} plan active</strong> until {{ g.vendor.plan_expires_at.strftime('%d %b %Y') }}. Manage or renew →
+  </a>
+  {% else %}
+  <a class="review-banner pending" href="{{ url_for('vendor_plans') }}" style="display:block;text-decoration:none;margin-top:20px;">
+      <strong>Choose a plan to start listing.</strong> Your properties are displayed on the portal while your plan is active. See the plans →
+  </a>
+  {% endif %}
+{% endif %}
+
+{% if not g.vendor.email_verified or g.vendor.nin_status != 'verified' %}
+<a class="vendor-banner" href="{{ url_for('vendor_verification') }}" style="margin-top:20px;">
+    <i class="fas fa-shield-halved"></i>
+    <div>
+        <strong>{% if not g.vendor.email_verified %}Verify your email to start listing{% else %}Get your “ID-verified” badge{% endif %}</strong>
+        <span>Verified vendors earn more trust from buyers. Open your verification checklist →</span>
+    </div>
+</a>
+{% endif %}
+
+<div class="section-head" style="margin-top:20px;">
+    <h2>My <em>Listings</em></h2>
+    <div style="display:flex;gap:10px;">
+        <a href="{{ url_for('vendor_contact') }}" class="filter-clear" style="align-self:center;">
+            <i class="fas fa-phone"></i> Contact settings
+        </a>
+        <a href="{{ url_for('vendor_earnings') }}" class="filter-clear" style="align-self:center;">
+            <i class="fas fa-wallet"></i> Earnings
+        </a>
+        <a href="{{ url_for('vendor_orders') }}" class="filter-clear" style="align-self:center;">
+            <i class="fas fa-inbox"></i> Orders received
+        </a>
+        <a href="{{ url_for('add_property') }}" class="stat-cta"
+           style="padding:10px 18px;border-radius:6px;text-decoration:none;">
+            <i class="fas fa-plus"></i> New Listing
+        </a>
+    </div>
+</div>
+
+{% if properties %}
+<div class="property-grid">
+    {% for p in properties %}
+    <article class="property-card">
+        <div class="card-img" style="background-image:url('{{ p.image_url }}');">
+            <span class="badge {{ p.listing_type }}">
+                {{ 'For Sale' if p.listing_type == 'sale' else 'For Rent' }}
+            </span>
+        </div>
+        <div class="card-body">
+            <span class="status-chip {{ p.approval_status }}">{{ {'approved':'Live on site','pending':'Waiting for approval','rejected':'Rejected'}[p.approval_status] }}</span>
+            {% if p.approval_status == 'rejected' and p.review_note %}<div class="meta" style="color:#9b1c1c;">Reason: {{ p.review_note }}</div>{% endif %}
+            <h3>{{ p.title }}</h3>
+            <div class="meta"><i class="fas fa-location-dot"></i> {{ p.location }}</div>
+            <div class="card-specs">
+                <span><i class="fas fa-bed"></i> {{ p.bedrooms }}</span>
+                <span><i class="fas fa-bath"></i> {{ p.bathrooms }}</span>
+                <span><i class="fas fa-vector-square"></i> {{ "{:,}".format(p.sqft) }} sqft</span>
+            </div>
+            <div class="card-bottom">
+                <div class="card-price">₦{{ "{:,}".format(p.price) }}</div>
+                <div style="display:flex;gap:6px;">
+                    <a href="{{ url_for('edit_property', property_id=p.id) }}"
+                       class="card-seller"
+                       style="text-decoration:none;background:#FFF4D6;">
+                        <i class="fas fa-pen"></i> Edit
+                    </a>
+                    <form method="POST"
+                          action="{{ url_for('delete_property', property_id=p.id) }}"
+                          style="margin:0;"
+                          onsubmit="return confirm('Delete this listing?');">
+                        <button type="submit" class="card-seller"
+                                style="border:none;cursor:pointer;background:#fdecea;color:#721c24;">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-building-circle-exclamation"></i>
+    <p>You haven't listed any properties yet.
+       <a href="{{ url_for('add_property') }}">Create your first listing</a>.</p>
+</div>
+{% endif %}
+
+{% endblock %}

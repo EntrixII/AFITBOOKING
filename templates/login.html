@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Vendor Login · AFIT Kaduna Property Portal{% endblock %}
+
+{% block content %}
+
+<div class="form-page" style="max-width:480px;">
+    <div style="margin-bottom:6px;">
+        <span class="hero-kicker" style="display:inline-flex;">
+            <i class="fas fa-right-to-bracket"></i> Vendor Access
+        </span>
+    </div>
+
+    <h1>Vendor <em>login</em>.</h1>
+    <p class="form-sub">
+        Sign in to manage your listings, update prices, and track enquiries.
+    </p>
+
+    <form method="POST"
+          action="{{ url_for('vendor_login', next=request.args.get('next', '')) }}"
+          class="property-form">
+
+        <div class="form-group" style="margin-bottom:16px;">
+            <label>Email address *</label>
+            <input type="email" name="email" required autofocus
+                   placeholder="you@example.com"
+                   value="{{ request.form.get('email', '') }}">
+        </div>
+
+        <div class="form-group" style="margin-bottom:16px;">
+            <label>Password *</label>
+            <input type="password" name="password" required
+                   placeholder="Your password">
+        </div>
+
+        <button type="submit" class="submit-btn" style="width:100%;justify-content:center;">
+            <i class="fas fa-right-to-bracket"></i> Log In
+        </button>
+
+        <p class="form-foot" style="margin-top:20px;">
+            No vendor account yet?
+            <a href="{{ url_for('become_vendor') }}">Create one free →</a>
+        </p>
+
+        <p class="form-foot" style="margin-top:6px;">
+            Just browsing?
+            <a href="{{ url_for('index') }}">Return to listings</a>
+        </p>
+    </form>
+</div>
+
+{% endblock %}
