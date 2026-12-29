@@ -497,6 +497,10 @@ def ensure_approval_columns():
         ("vendors", "paystack_subaccount_code", "VARCHAR(40) NULL"),
         # a vendor marks their part of an order as completed -> counts toward earnings
         ("order_items", "completed_at", "DATETIME NULL"),
+        # sign-up identity check (BVN + face). The selfie itself is never stored.
+        ("vendors", "bvn_hash", "CHAR(64) NULL UNIQUE"),
+        ("vendors", "bvn_last4", "CHAR(4) NULL"),
+        ("vendors", "face_verified_at", "DATETIME NULL"),
     ):
         have = fetch_one(
             "SELECT COUNT(*) AS c FROM INFORMATION_SCHEMA.COLUMNS "
@@ -660,6 +664,10 @@ def become_vendor():
         vtype     = request.form.get("vendor_type", "landlord")
         scope     = request.form.get("property_scope", "").strip()
 
+        nin    = re.sub(r"[\s-]", "", request.form.get("nin", ""))
+        bvn    = re.sub(r"[\s-]", "", request.form.get("bvn", ""))
+        selfie = request.form.get("selfie", "").split(",", 1)[-1]
+
         errors = []
         if not full_name or not email or not phone:
             errors.append("Name, email and phone are required.")
@@ -668,25 +676,57 @@ def become_vendor():
         if vtype not in ("landlord", "agent", "student", "staff"):
             vtype = "landlord"
 
+        if len(_name_tokens(full_name)) < 2:
+            errors.append("Enter your first and last name as they appear on your NIN.")
+        if not re.fullmatch(r"\d{11}", nin) or not re.fullmatch(r"\d{11}", bvn):
+            errors.append("NIN and BVN must each be 11 digits.")
+        if not selfie.startswith("/9j/") or len(selfie) > 400_000:
+            errors.append("Take a photo of your face to continue.")
+        if request.form.get("consent") != "yes":
+            errors.append("Please tick the consent box to continue.")
+
+        if not errors:
+            # Free checks first, so we don't pay for a lookup we'd reject anyway.
+            nin_hash, bvn_hash = _nin_hash(nin), _nin_hash("bvn:" + bvn)
+            if fetch_one("SELECT id FROM vendors WHERE email = %s", (email,)):
+                flash("That email is already registered. Try logging in instead.", "error")
+                return redirect(url_for("vendor_login"))
+            if fetch_one("SELECT id FROM vendors WHERE nin_hash = %s OR bvn_hash = %s",
+                         (nin_hash, bvn_hash)):
+                errors.append("That NIN or BVN is already linked to another vendor account.")
+            elif too_many("signup"):
+                errors.append("Too many verification attempts. Try again in an hour.")
+            else:
+                try:
+                    problem = verify_identity(full_name, nin, bvn, selfie)
+                except NinError as e:
+                    problem = str(e)
+                if problem:
+                    errors.append(problem)
+
         if errors:
             for e in errors:
                 flash(e, "error")
-            return redirect(url_for("become_vendor"))
+            # Re-render so the form keeps what they typed.
+            return _vendor_signup_page(), 400
 
         try:
             new_id = execute("""
                 INSERT INTO vendors
                     (full_name, email, phone, password_hash, vendor_type, property_scope,
-                     approval_status)
-                VALUES (%s, %s, %s, %s, %s, %s, 'pending')
+                     approval_status, nin_status, nin_hash, nin_last4, nin_verified_at,
+                     bvn_hash, bvn_last4, face_verified_at)
+                VALUES (%s, %s, %s, %s, %s, %s, 'pending', 'verified', %s, %s, CURRENT_TIMESTAMP,
+                        %s, %s, CURRENT_TIMESTAMP)
             """, (
                 full_name, email, phone,
                 generate_password_hash(password),
                 vtype, scope,
+                nin_hash, nin[-4:], bvn_hash, bvn[-4:],
             ))
         except Error as e:
             if "Duplicate entry" in str(e):
-                flash("That email is already registered. Try logging in instead.", "error")
+                flash("Those details are already registered. Try logging in instead.", "error")
                 return redirect(url_for("vendor_login"))
             flash(f"Database error: {e}", "error")
             return redirect(url_for("become_vendor"))
@@ -701,6 +741,10 @@ def become_vendor():
         flash_verification_sent(sent, link, code, email)
         return redirect(url_for("verify_code"))
 
+    return _vendor_signup_page()
+
+
+def _vendor_signup_page():
     row = fetch_one("SELECT COUNT(*) AS c FROM vendors")
     vendor_count = row["c"] if row else 0
     return render_template("become_vendor.html", vendor_count=vendor_count,
@@ -1391,6 +1435,163 @@ def vendor_verify_nin():
         raise
     flash("ID verified. Your listings now show the Verified badge.", "success")
     return back
+
+
+# ============================================================
+# SIGN-UP IDENTITY CHECK  (NIN + face, BVN)
+# ============================================================
+FACE_MIN_CONFIDENCE = 90
+_hits = {}          # in memory: resets on restart, counted per server process
+
+
+def too_many(bucket, limit=5, window=3600):
+    """True if this visitor has used up `limit` tries of `bucket` within `window` seconds."""
+    now = time.time()
+    key = (bucket, request.remote_addr)
+    recent = [t for t in _hits.get(key, []) if now - t < window]
+    limited = len(recent) >= limit
+    if not limited:
+        recent.append(now)
+    _hits[key] = recent
+    return limited
+
+
+def _dojah(path, payload=None, query=None):
+    """Call Dojah. Returns the record, or None if the number/photo was rejected."""
+    secret, app_id = os.getenv("DOJAH_SECRET_KEY"), os.getenv("DOJAH_APP_ID")
+    if not secret or not app_id:
+        raise NinError("ID verification isn't configured yet. Please contact support.")
+    url = "https://api.dojah.io/api/v1/kyc/" + path
+    if query:
+        url += "?" + urllib.parse.urlencode(query)
+    headers = {"Authorization": secret, "AppId": app_id, "Accept": "application/json"}
+    data = None
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(payload).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers),
+                                    timeout=30) as resp:
+            return (json.loads(resp.read().decode("utf-8")) or {}).get("entity") or None
+    except urllib.error.HTTPError as e:
+        if e.code in (400, 404, 422):
+            return None
+        print(f"❌ Dojah {path} HTTP {e.code}")
+    except Exception as e:
+        print(f"❌ Dojah {path} failed: {type(e).__name__}")
+    raise NinError("The ID verification service is unavailable right now. Please try again later.")
+
+
+def _record_names(entity):
+    return [entity.get(k) for k in ("first_name", "firstname", "middle_name",
+                                    "middlename", "last_name", "lastname", "surname")]
+
+
+def verify_identity(full_name, nin, bvn, selfie):
+    """Return an error message, or None if NIN + face + BVN all pass."""
+    provider = nin_provider()
+
+    if provider == "mock" and app.debug:
+        # Testing only. NIN ending 1111 = face doesn't match; BVN ending 0000 = not found.
+        if nin.endswith("1111"):
+            return "Your face doesn't match the photo on that NIN."
+        if bvn.endswith("0000"):
+            return "We couldn't match that BVN to your name."
+        return None
+
+    if provider != "dojah":
+        raise NinError("Sign-up verification isn't switched on yet. Please contact support.")
+
+    person = _dojah("nin/verify", payload={"nin": nin, "selfie_image": selfie})
+    if not person:
+        return "We couldn't check that NIN. Check the number and retake your photo."
+    face = person.get("selfie_verification") or {}
+    if face.get("match") is not True or float(face.get("confidence_value") or 0) < FACE_MIN_CONFIDENCE:
+        return "Your face doesn't match the photo on that NIN. Retake it in good light."
+    if not names_match(full_name, _record_names(person)):
+        return "Your full name doesn't match the name on that NIN."
+
+    record = _dojah("bvn/full", query={"bvn": bvn})
+    if not record or not names_match(full_name, _record_names(record)):
+        return "We couldn't match that BVN to your name."
+    return None
+
+
+# ============================================================
+# FORGOT PASSWORD  (vendors and customers)
+# ============================================================
+RESET_MAX_AGE = 60 * 30      # 30 minutes
+
+
+def _reset_serializer():
+    return URLSafeTimedSerializer(app.secret_key, salt="afit-password-reset")
+
+
+def _password_stamp(password_hash):
+    """Changes when the password changes, so each reset link works only once."""
+    return hmac.new(app.secret_key.encode(), (password_hash or "").encode(),
+                    hashlib.sha256).hexdigest()[:20]
+
+
+@app.route("/forgot-password/<kind>", methods=["GET", "POST"])
+def forgot_password(kind):
+    if kind not in VERIFY_TABLES:
+        abort(404)
+    login = "vendor_login" if kind == "vendor" else "customer_login"
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        if too_many("reset"):
+            flash("Too many requests. Try again in an hour.", "error")
+            return redirect(url_for("forgot_password", kind=kind))
+        acct = fetch_one(f"SELECT id, full_name, password_hash FROM {VERIFY_TABLES[kind]} "
+                         f"WHERE email = %s AND is_active = 1", (email,))
+        if acct:
+            token = _reset_serializer().dumps(
+                {"k": kind, "id": acct["id"], "p": _password_stamp(acct["password_hash"])})
+            path = url_for("reset_password", token=token)
+            base = os.getenv("APP_BASE_URL", "").strip().rstrip("/")
+            link = base + path if base else url_for("reset_password", token=token, _external=True)
+            sent = send_email(email, "Reset your AFIT Portal password",
+                              f"Hi {acct['full_name']},\n\nSet a new password here "
+                              f"(valid for 30 minutes):\n{link}\n\n"
+                              f"If you didn't ask for this, ignore this message.\n")
+            if not sent and app.debug:
+                flash(f"(Dev mode, no SMTP) Reset link: {link}", "info")
+        # Same answer either way, so nobody can test which emails are registered.
+        flash("If that email has an account, we've sent it a reset link.", "success")
+        return redirect(url_for(login))
+    return render_template("forgot_password.html", kind=kind, login=login)
+
+
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    try:
+        data = _reset_serializer().loads(token, max_age=RESET_MAX_AGE)
+        kind = data["k"]
+        table = VERIFY_TABLES[kind]
+    except (BadSignature, SignatureExpired, KeyError):
+        data = acct = None
+    else:
+        acct = fetch_one(f"SELECT id, password_hash FROM {table} WHERE id = %s AND is_active = 1",
+                         (data["id"],))
+    if not acct or data["p"] != _password_stamp(acct["password_hash"]):
+        flash("That reset link is invalid or has expired. Request a new one from the sign-in page.",
+              "error")
+        return redirect(url_for("index"))
+
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        if len(password) < 8:
+            flash("Password must be at least 8 characters.", "error")
+        elif password != request.form.get("confirm_password", ""):
+            flash("Passwords do not match.", "error")
+        else:
+            execute(f"UPDATE {table} SET password_hash = %s WHERE id = %s",
+                    (generate_password_hash(password), acct["id"]))
+            session.clear()
+            flash("Password changed. Sign in with your new password.", "success")
+            return redirect(url_for("vendor_login" if kind == "vendor" else "customer_login"))
+    return render_template("reset_password.html")
 
 
 # ============================================================

@@ -61,7 +61,7 @@
 
             <form method="POST" action="{{ url_for('become_vendor') }}">
                 <div class="form-group">
-                    <label>Full name *</label>
+                    <label>Full name * <span class="opt">(as on your NIN)</span></label>
                     <input type="text" name="full_name" required
                            placeholder="e.g. Alhaji Musa Bello"
                            value="{{ request.form.get('full_name', '') }}">
@@ -100,6 +100,37 @@
                            value="{{ request.form.get('property_scope', '') }}">
                 </div>
 
+                <div class="form-group">
+                    <label for="nin">NIN *</label>
+                    <input id="nin" type="text" name="nin" required inputmode="numeric" maxlength="11"
+                           pattern="[0-9]{11}" autocomplete="off" placeholder="11 digits"
+                           value="{{ request.form.get('nin', '') }}">
+                </div>
+                <div class="form-group">
+                    <label for="bvn">BVN *</label>
+                    <input id="bvn" type="text" name="bvn" required inputmode="numeric" maxlength="11"
+                           pattern="[0-9]{11}" autocomplete="off" placeholder="11 digits"
+                           value="{{ request.form.get('bvn', '') }}">
+                </div>
+                <div class="form-group">
+                    <label>Face verification *</label>
+                    <video id="face-video" playsinline muted hidden
+                           style="width:100%;border-radius:10px;transform:scaleX(-1);"></video>
+                    <img id="face-preview" alt="Your photo" hidden style="width:100%;border-radius:10px;">
+                    <input type="hidden" name="selfie" id="selfie">
+                    <button type="button" id="face-btn" class="submit-btn"
+                            style="width:100%;justify-content:center;">
+                        <i class="fas fa-camera"></i> <span>Open camera</span>
+                    </button>
+                    <p id="face-msg" class="opt" role="status"></p>
+                </div>
+                <label class="consent" style="margin-bottom:14px;">
+                    <input type="checkbox" name="consent" value="yes" required style="width:auto;">
+                    <span>I agree that AFIT Portal may check my NIN, BVN and photo through a verification
+                        partner to confirm my identity. My photo is not stored, and only the last 4 digits
+                        of my NIN and BVN are readable.</span>
+                </label>
+
                 <button type="submit" class="vendor-submit">
                     <i class="fas fa-check-circle"></i> Register &amp; List Property
                 </button>
@@ -113,4 +144,8 @@
     </div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/face-capture.js') }}"></script>
 {% endblock %}

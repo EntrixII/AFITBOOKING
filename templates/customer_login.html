@@ -24,6 +24,10 @@
             <input id="password" type="password" name="password" required>
         </div>
 
+        <p class="form-foot" style="margin:0 0 14px;text-align:right;">
+            <a href="{{ url_for('forgot_password', kind='customer') }}">Forgot password?</a>
+        </p>
+
         <button type="submit" class="submit-btn" style="width:100%;justify-content:center;margin-top:8px;">
             <i class="fas fa-right-to-bracket"></i> Sign in
         </button>
